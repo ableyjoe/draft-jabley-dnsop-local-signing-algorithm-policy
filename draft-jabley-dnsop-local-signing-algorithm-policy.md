@@ -245,11 +245,22 @@ to negative responses {{?RFC2308}} whose NSEC or NSEC3 RRsets fail
 validation under the policy, as well as to positive responses.
 
 A resolver that returns a SERVFAIL response for this reason can
-include the Extended DNS Error (EDE) {{!RFC8914}} defined in
-{{iana}}, "DNSSEC Bogus (Local Policy)", to distinguish the failure
-from one that would have occurred without the policy. A human-readable
-explanation of the specific policy in force can be included in the
-EXTRA-TEXT field, as described in {{Section 2 of RFC8914}}.
+include the Extended DNS Error (EDE) {{!RFC8914}} "DNSSEC Bogus
+(Local Policy)", defined in {{ede}}, to distinguish the failure from
+one that would have occurred without the policy.
+
+## Extended DNS Error: DNSSEC Bogus (Local Policy) {#ede}
+
+A resolver can return this Extended DNS Error when a response fails
+validation under a local policy that is more restrictive than the
+guidance in {{Sections 5.4 and 5.11 of RFC6840}}, and would not have
+failed validation without that policy. The policy described in
+{{local_policy}} is one example of such a policy; this Extended DNS
+Error is not specific to it.
+
+A human-readable explanation of the specific policy in force can be
+included in the EXTRA-TEXT field, as described in
+{{Section 2 of RFC8914}}.
 
 The structured EXTRA-TEXT format described in
 {{?I-D.ietf-dnsop-structured-dns-error}}, and the references to
@@ -320,7 +331,7 @@ Purpose:
 : DNSSEC Bogus (Local Policy)
 
 Reference:
-: (this document)
+: {{ede}} of this document
 
 --- back
 
