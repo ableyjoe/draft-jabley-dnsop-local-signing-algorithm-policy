@@ -85,6 +85,7 @@ Table of Contents
      4.2.  Dependency on the Chain of Trust
      4.3.  Responses Without Quantum-Safe Signatures
    5.  Signals to Clients of Resolvers
+     5.1.  Extended DNS Error: DNSSEC Bogus (Local Policy)
    6.  Security Considerations
    7.  IANA Considerations
    8.  References
@@ -276,11 +277,22 @@ Table of Contents
    fail validation under the policy, as well as to positive responses.
 
    A resolver that returns a SERVFAIL response for this reason can
-   include the Extended DNS Error (EDE) [RFC8914] defined in Section 7,
-   "DNSSEC Bogus (Local Policy)", to distinguish the failure from one
-   that would have occurred without the policy.  A human-readable
-   explanation of the specific policy in force can be included in the
-   EXTRA-TEXT field, as described in Section 2 of [RFC8914].
+   include the Extended DNS Error (EDE) [RFC8914] "DNSSEC Bogus (Local
+   Policy)", defined in Section 5.1, to distinguish the failure from one
+   that would have occurred without the policy.
+
+5.1.  Extended DNS Error: DNSSEC Bogus (Local Policy)
+
+   A resolver can return this Extended DNS Error when a response fails
+   validation under a local policy that is more restrictive than the
+   guidance in Sections 5.4 and 5.11 of [RFC6840], and would not have
+   failed validation without that policy.  The policy described in
+   Section 4 is one example of such a policy; this Extended DNS Error is
+   not specific to it.
+
+   A human-readable explanation of the specific policy in force can be
+   included in the EXTRA-TEXT field, as described in Section 2 of
+   [RFC8914].
 
    The structured EXTRA-TEXT format described in
    [I-D.ietf-dnsop-structured-dns-error], and the references to
@@ -346,7 +358,7 @@ Table of Contents
 
    Purpose:  DNSSEC Bogus (Local Policy)
 
-   Reference:  (this document)
+   Reference:  Section 5.1 of this document
 
 8.  References
 
