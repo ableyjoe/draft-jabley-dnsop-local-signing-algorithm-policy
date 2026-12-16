@@ -1,6 +1,6 @@
 ---
 title: "Supporting Quantum-Safe Algorithms in DNSSEC with Local Resolver Policy"
-abbrev: "Quantum-Safe Local Resolver Policy for DNSSEC"
+abbrev: "Quantum-Safe Local Resolver Policy"
 category: info
 
 docname: draft-jabley-dnsop-local-signing-algorithm-policy-latest
@@ -48,12 +48,12 @@ Security-aware resolvers validate signatures, where available, in
 order to protect their clients from inauthentic data.  DNSSEC treats
 all algorithms as equal when it comes to validation, such that a
 single valid signature is considered sufficient proof of authenticity,
-and that data is only to be judged to be inauthentic if all available
+and data are only to be judged to be inauthentic if all available
 signatures are found to be invalid. However, a resolver might have
 a different local policy, e.g. in its handling of quantum-safe
-signatures.  This document discusses such local policy and describes
-a means to indicate to a client that specific local policy has been
-applied to response validation.
+signatures.  This document discusses such local policy and defines
+an Extended DNS Error that a resolver can use to indicate to a
+client that a response failed validation because of it.
 
 --- middle
 
@@ -62,13 +62,15 @@ applied to response validation.
 DNS Security Extensions (DNSSEC) are specified in {{!RFC9364}}.
 
 DNSSEC provides a mechanism to attach cryptographic signatures to
-a subject RRSet.  Signatures are encoded in a DNS message alongside
-the subject RRSet as an RRSIG RRSet with the same owner name, TTL
-and class. Different RRSIG RRs in such an RRSet might correspond
-to different signing keys and different signing algorithms.
+a subject RRset.  Signatures are encoded in a DNS message alongside
+the subject RRset as one or more RRSIG RRs with the same owner name
+and class, whose Type Covered field matches the type of the subject
+RRset ({{Section 3 of !RFC4034}}). Different RRSIG RRs covering the
+same RRset might correspond to different signing keys and different
+signing algorithms.
 
 In {{Section 5.3.3 of !RFC4035}} the process for determining the
-authenticity of an RRSet with more than one associated signature (RRSIG)
+authenticity of an RRset with more than one associated signature (RRSIG)
 is considered. The specification {{!RFC4035}} defers the matter of
 whether every RRSIG needs to be checked individually to local policy:
 
@@ -80,7 +82,12 @@ whether every RRSIG needs to be checked individually to local policy:
 This guidance is further clarified in {{Section 5.4 of !RFC6840}} as
 follows:
 
->    This document specifies that a resolver SHOULD accept any valid RRSIG
+<!-- The capitalised key words quoted from RFC 6840 in this section
+     are spelled with a character reference (&#83;HOULD and so on) so
+     that they are not tagged as BCP 14 key words. They are quotations,
+     not requirements of this document. Please do not re-tag them. -->
+
+>    This document specifies that a resolver &#83;HOULD accept any valid RRSIG
 >    as sufficient, and only determine that an RRset is Bogus if all
 >    RRSIGs fail validation.
 >
@@ -88,23 +95,39 @@ follows:
 >    properly signed data might unnecessarily fail validation due to cache
 >    timing issues.  Furthermore, certain zone management techniques, like
 >    the Double Signature Zone Signing Key Rollover method described in
->    {{Section 4.2.1.2 of ?RFC6781}}, will not work reliably.  Such a
+>    Section 4.2.1.2 of {{?RFC6781}}, will not work reliably.  Such a
 >    resolver is also vulnerable to malicious insertion of gibberish
 >    signatures.
 
+The Double-Signature Zone Signing Key Rollover method is in fact
+described in {{Section 4.1.1.2 of ?RFC6781}}; the section number in
+the quoted text appears to be an error.
+
+{{Section 5.11 of !RFC6840}} makes a similar point about algorithms
+signalled in a zone's DS RRset:
+
+>   Validators
+>   &#83;HOULD accept any single valid path.  They &#83;HOULD NOT insist that all
+>   algorithms signaled in the DS RRset work, and they &#77;UST NOT insist
+>   that all algorithms signaled in the DNSKEY RRset work.
+
 This document describes one such "more restrictive policy" relating
 to the introduction of quantum-safe algorithms in DNSSEC, and
-describes a signal that can be used to inform a relying party that
-such a policy is in place.
+defines a signal that can be used to inform a relying party that
+validation failed because of such a policy.
 
 
 # Conventions and Definitions
 
 This document uses DNS terminology as described in {{!RFC9499}}.
 
+This document specifies no requirements of its own. Capitalised key
+words that appear in text quoted from other documents have the
+meanings given to them in those documents.
+
 This document applies the phrase "quantum-safe" to cryptographic
 algorithms and signatures made by those algorithms in the loose
-sense of offering acceptable protection against cryptanalyic attack
+sense of offering acceptable protection against cryptanalytic attack
 by a quantum computer. This usage is consistent with general,
 contemporary discussion of so-called post-quantum cryptography.
 
@@ -112,82 +135,130 @@ This document uses the phrase "quantum-unsafe" to mean something
 that is not quantum-safe.
 
 
-# Deployment of Quantum-Safe Algorithms in DNSSEC {#local_policy}
+# Deployment of Quantum-Safe Algorithms in DNSSEC {#deployment}
 
-Certain cryptographic algorithms have been identified as being to
+Certain cryptographic algorithms have been identified as being too
 weak to withstand cryptanalytic attack by a quantum computer.
 Examples of such algorithms used in DNSSEC are ECDSA Curve P-256
 with SHA-256 {{?RFC6605}} and RSA/SHA-256 {{?RFC5702}}. In this
 document we refer to such algorithms as quantum-unsafe.
 
 However, there exist other algorithms that are considered quantum-safe,
-such as Module-Lattice-Based Digital Signature Standard {?FIPS204}
+such as Module-Lattice-Based Digital Signature Standard {{FIPS204}}
 whose use in DNSSEC as ML-DSA-44 is described in
 {{?I-D.westerbaan-dnssec-mldsa}}.
 
-Quantum-safe algorithms are not widely-deployed in DNSSEC at the
+Quantum-safe algorithms are not widely deployed in DNSSEC at the
 time of writing, and there is no known prediction of their rapid
-deployment. DNSSEC validators are required to ignore signatures
-made using algorithms that they do not support.
+deployment. DNSSEC validators disregard DS records that specify
+algorithms they do not support, and treat a zone for which no
+supported algorithm remains as unsigned ({{Section 5.2 of !RFC4035}},
+{{Section 5.2 of !RFC6840}}).
 
 To publish data in the DNS with broad integrity protection for
 relying parties that includes the use of quantum-safe algorithms,
 it is therefore necessary to include multiple signatures over the
-subject data: signatures with widely-deployed, quantum-unsafe
+subject data: signatures with widely deployed, quantum-unsafe
 algorithms for the legacy population of validators and also signatures
-with poorly-deployed, quantum-safe algorithms intended for validators
+with poorly deployed, quantum-safe algorithms intended for validators
 that support them.  Signing with quantum-safe algorithms alone would
 afford no integrity protection at all to the legacy validator
 population.
 
-The classsification of algorithms as quantum-safe or quantum-unsafe
+The classification of algorithms as quantum-safe or quantum-unsafe
 imagines a future in which the ability to validate a signature made
 by a quantum-unsafe algorithm no longer provides sufficient confidence
-that the signed data is authentic. However, a signature over the same
+that the signed data are authentic. However, a signature over the same
 data by a quantum-safe algorithm would provide that confidence, to
 a validator that is equipped to use it.
 
-Such a validator might therefore implement a local policy to ignore
-signatures made using quantum-unsafe algorithms when signatures
-made by quantum-safe algorithms are also available for the same
-subject data. Such a policy would treat data with a valid quantum-safe
-signature as authentic regardless of the validity of any other
-signature, and treat data with an invalid quantum-safe signature
-as inauthentic even if valid signatures made by quantum-unsafe
-algorithms are available.
+# A Local Policy for Quantum-Safe Validation {#local_policy}
 
-The operator of a security-aware resolver that adopted this local
-policy would naturally pay close attention to the concerns expressed
-in {{Section 4.2.1.2 of !RFC6781}}.
+A validator that supports one or more quantum-safe algorithms might
+implement the following local policy.
 
-# Signals to Clients of Resolvers {#filtered_ede}
+For a zone whose authenticated DS RRset, or whose configured trust
+anchor, includes a quantum-safe algorithm that the validator supports, a signature made using a quantum-unsafe algorithm
+is not considered sufficient to authenticate any RRset in that zone.
+Such an RRset is authenticated only by a valid signature made using a
+supported quantum-safe algorithm that is present in the DS RRset; if
+no such signature validates, the RRset is treated as Bogus, regardless
+of the validity of any signature made using a quantum-unsafe algorithm.
+
+For a zone whose authenticated DS RRset includes no supported
+quantum-safe algorithm, validation proceeds as specified in
+{{!RFC4035}} and {{!RFC6840}}.
+
+This policy departs from the guidance in {{Sections 5.4 and 5.11 of RFC6840}}
+quoted in {{intro}}.
+
+## Why the Policy is Keyed on the DS RRset {#downgrade}
+
+A simpler policy might ignore signatures made using quantum-unsafe
+algorithms whenever signatures made using quantum-safe algorithms
+are present in a response. Such a policy provides no protection
+against the attack it is intended to address: an attacker able to
+forge quantum-unsafe signatures could simply remove the quantum-safe
+signatures from the response, leaving a forged quantum-unsafe signature
+that the validator would accept. This downgrade attack is also
+described in {{Section 7.2 of ?I-D.westerbaan-dnssec-mldsa}}.
+
+Keying the policy on the algorithms signalled in the authenticated
+DS RRset means that the absence of a quantum-safe signature is
+detected, rather than silently tolerated.
+
+## Dependency on the Chain of Trust {#chain}
+
+The DS RRset that signals the use of a quantum-safe algorithm in a
+zone is itself signed by the parent zone. If the parent zone is
+signed only with quantum-unsafe algorithms, an attacker able to forge
+those signatures can also forge a DS RRset for the child zone that
+omits the quantum-safe algorithm, and the downgrade attack described
+in {{downgrade}} becomes possible again one level up.
+
+The policy described in {{local_policy}} therefore provides protection
+against a quantum-capable attacker only for zones where every DS
+RRset in the chain of trust, from the trust anchor down, is itself
+protected by a quantum-safe signature that the policy requires. For
+other zones it adds the failure modes described in
+{{Section 5.4 of RFC6840}} without a corresponding gain in security.
+
+## Responses Without Quantum-Safe Signatures {#omitted}
+
+Signatures made using quantum-safe algorithms can be large. An
+authoritative server might omit some signatures from responses sent
+over UDP in order to limit response size, or a response might be
+truncated. A validator implementing the policy described in
+{{local_policy}} that receives a response over UDP that lacks an
+expected quantum-safe signature can retry the query over TCP before
+concluding that the RRset is Bogus.
+
+
+# Signals to Clients of Resolvers {#signal}
 
 The local policy described in {{local_policy}} would have the effect
-of suppressing some positive DNS responses that might otherwise
-have been returned to a client: in particular, when validation of
-a quantum-unsafe signature over some RRSet succeded while validation
-of a quantum-safe signature over the same RRSet did not.
+of turning some DNS responses that might otherwise have been returned
+to a client into SERVFAIL responses: in particular, when validation of
+a quantum-unsafe signature over some RRset succeeded while validation
+of a quantum-safe signature over the same RRset did not. This applies
+to negative responses {{?RFC2308}} whose NSEC or NSEC3 RRsets fail
+validation under the policy, as well as to positive responses.
 
-To the end-user, this is indinguishable from DNS response filtering and
-existing mechanisms described in {{!I-D.ietf-dnsop-filtering-transparency}}
-can be used to provide supporting information.
+A resolver that returns a SERVFAIL response for this reason can
+include the Extended DNS Error (EDE) {{!RFC8914}} defined in
+{{iana}}, "DNSSEC Bogus (Local Policy)", to distinguish the failure
+from one that would have occurred without the policy. A human-readable
+explanation of the specific policy in force can be included in the
+EXTRA-TEXT field, as described in {{Section 2 of RFC8914}}.
 
-A negative DNS response that follows a failure to validate according
-to the local policy described in {{local_policy}} might include an
-Extended DNS Error Code 6 ("DNSSEC Bogus") {{!RFC8914}} and include
-indirect references to the specific policy in force encoded in the
-EXTRA-TEXT field. For example:
-
-~~~
-{
-  "fbds": [
-    {
-      "db": "resolver-operator-reference",
-      "id": "quantum-safe-validation-policy"
-    }
-  ]
-}
-~~~
+The structured EXTRA-TEXT format described in
+{{?I-D.ietf-dnsop-structured-dns-error}}, and the references to
+filtering databases built on it in
+{{?I-D.ietf-dnsop-filtering-transparency}}, are not used here.
+Those mechanisms apply to responses that have been filtered and are
+specified for use with the "Blocked", "Filtered", "Censored" and
+"Blocked by Upstream DNS Server" errors; a validation failure is not
+a filtering decision.
 
 
 # Security Considerations
@@ -195,6 +266,30 @@ EXTRA-TEXT field. For example:
 This document provides an example of local policy relating to DNSSEC
 validation that could be employed by the operator of a security-aware
 resolver to address weaknesses in quantum-unsafe signing algorithms.
+
+The protection the policy offers depends on how it is keyed and on
+the chain of trust above the zone concerned, as described in
+{{downgrade}} and {{chain}}. A policy that is triggered only by the
+presence of quantum-safe signatures in a response offers no protection
+against a quantum-capable attacker.
+
+{{Section 5.4 of RFC6840}} lists the costs of a validation policy
+that is more restrictive than accepting any valid signature. They
+apply here:
+
+* A validator applying this policy is vulnerable to the insertion of
+  invalid quantum-safe signatures by an attacker able to modify
+  responses, which can cause authentic data to be treated as Bogus.
+  An attacker in that position can generally deny service in other
+  ways, but the policy adds one more.
+
+* Cache timing issues can cause properly signed data to fail
+  validation, for example when a quantum-safe algorithm is added to
+  or removed from a zone and cached DS, DNSKEY and RRSIG RRsets of
+  different ages are combined during validation. Zone operators
+  introducing quantum-safe algorithms need to follow the timing
+  considerations for algorithm rollovers in {{?RFC6781}} and
+  {{?RFC7583}}.
 
 Local policy is often no friend of interoperability. In this case
 the parties affected by local policy decisions might well have made
@@ -205,15 +300,27 @@ particular resolvers are also commonly assigned to devices without
 an informed decision-making process with an end user, in which case
 differences in behaviour might be surprising.
 
-The Extended DNS Error described in {{filtered_ede}}} provides a
+The Extended DNS Error described in {{signal}} provides a
 mechanism for a resolver operator to communicate the existence of
 local policy to a client such that the reason for the different
-behaviour can be better understood.
+behaviour can be better understood. Like other Extended DNS Errors,
+it is not authenticated and can be forged by an attacker able to
+modify responses ({{Section 6 of RFC8914}}).
 
-# IANA Considerations
+# IANA Considerations {#iana}
 
-This document has no IANA actions.
+IANA is requested to register the following entry in the "Extended
+DNS Error Codes" registry {{!RFC8914}}, in the First Come First
+Served range:
 
+INFO-CODE:
+: TBD1
+
+Purpose:
+: DNSSEC Bogus (Local Policy)
+
+Reference:
+: (this document)
 
 --- back
 
@@ -221,4 +328,3 @@ This document has no IANA actions.
 {:numbered="false"}
 
 Your name here, etc.
-
