@@ -171,7 +171,7 @@ Examples of post-quantum algorithms in DNSSEC are ML-DSA-44,
 algorithm 18 {{?I-D.westerbaan-dnssec-mldsa}}, based on {{FIPS204}},
 and MTL-ML-DSA-44, algorithm 19
 {{?I-D.kaizer-dnsop-ml-dsa-mtl-dnssec}}. Examples of traditional
-algorithms are ECDSA Curve P-256 with SHA-256 {{?RFC6605}} and
+algorithms are ECDSA Curve P-384 with SHA-384 {{?RFC6605}} and
 RSA/SHA-256 {{?RFC5702}}. A post-quantum or traditional signature is
 one made with an algorithm of that kind.
 
@@ -189,8 +189,8 @@ Reference Algorithm Set:
 
 Stream transport:
 : DNS over TCP {{?RFC7766}}, DNS over TLS {{?RFC7858}}, DNS over HTTPS
-  {{?RFC8484}}, DNS over QUIC {{?RFC9250}}, or any other transport for
-  DNS messages other than UDP.
+  {{?RFC8484}} or DNS over QUIC {{?RFC9250}}: at the time of writing,
+  every standardised transport for DNS messages other than UDP.
 
 
 # A Local Policy for Post-Quantum Validation {#local_policy}
@@ -222,8 +222,7 @@ are present in a response. Such a policy provides no protection
 against the attack it is intended to address: an attacker able to
 forge traditional signatures could simply remove the post-quantum
 signatures from the response, leaving a forged traditional signature
-that the validator would accept. This downgrade attack is also
-described in {{Section 7.2 of ?I-D.westerbaan-dnssec-mldsa}}.
+that the validator would accept.
 
 Keying the policy on the Reference Algorithm Set, which for most
 zones is the set of algorithms in the authenticated DS RRset, means
@@ -296,15 +295,6 @@ A human-readable explanation of the specific policy in force can be
 included in the EXTRA-TEXT field, as described in
 {{Section 2 of RFC8914}}.
 
-The structured EXTRA-TEXT format described in
-{{?I-D.ietf-dnsop-structured-dns-error}}, and the references to
-filtering databases built on it in
-{{?I-D.ietf-dnsop-filtering-transparency}}, are not used here.
-Those mechanisms apply to responses that have been filtered and are
-specified for use with the "Blocked", "Filtered", "Censored" and
-"Blocked by Upstream DNS Server" errors; a validation failure is not
-a filtering decision.
-
 
 # Security Considerations {#security}
 
@@ -334,9 +324,9 @@ apply here:
 
 Local policy is often no friend of interoperability. In this case
 the parties affected by local policy decisions might well have made
-an informed decision to use a resolver with known local policy, in
-which case resulting differences in validation behaviour will
-presumably be well-aligned with the relying parties. However,
+an informed decision to use a resolver with a particular, desirable
+local policy, in which case resulting differences in validation
+behaviour will presumably be well-aligned with the relying parties. However,
 particular resolvers are also commonly assigned to devices without
 an informed decision-making process with an end user, in which case
 differences in behaviour might be surprising.
@@ -368,10 +358,12 @@ Reference:
 # Acknowledgments
 {:numbered="false"}
 
-Claude Code (Anthropic) was used in preparing this document: to
-explore ideas, to research prior work, to check statements about other
-documents and IANA registries, to check the document for internal
-consistency, to rearrange text for clarity, and to draft and edit text
-as directed by the author. Lumo (Lumo Max 2.0) was used for an
-independent review of the document before submission. The author
-reviewed the final text and is responsible for its content.
+This document was prepared with the help of two AI tools. Claude
+Code (Anthropic) was used to explore ideas, to research prior work, to
+check statements about other documents and IANA registries, and to
+check the document for internal consistency. Lumo (Lumo Max 2.0) was
+used for an independent review of the document before submission.
+The text was written and edited by the author and by both tools,
+and it is difficult to assess precisely how much of it each
+contributed. The author reviewed the final text and is responsible
+for its content.
