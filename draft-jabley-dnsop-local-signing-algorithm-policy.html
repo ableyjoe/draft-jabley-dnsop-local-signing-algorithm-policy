@@ -1279,6 +1279,17 @@ traditional signature is sufficient. The policy described here
 is what lets such a validator benefit from them. The overall
 transition, and the place of this policy within it, are described
 in <span>[<a href="#I-D.jabley-dnsop-pq-dnssec-transition" class="cite xref">I-D.jabley-dnsop-pq-dnssec-transition</a>]</span>.<a href="#section-1-11" class="pilcrow">¶</a></p>
+<p id="section-1-12"><span>[<a href="#SAC137" class="cite xref">SAC137</a>]</span> (Action 2) asks the IETF to specify how validators'
+algorithm preferences should interact with the incremental deployment
+of post-quantum algorithms, so that a validator with a post-quantum
+chain of trust need not accept a traditional algorithm. This document
+describes such a policy as local policy rather than as a change to
+<span>[<a href="#RFC6840" class="cite xref">RFC6840</a>]</span>. It is too early to know which post-quantum algorithms
+will succeed, or whether zones will eventually be signed with one
+algorithm or several, and so too early for a general rule about
+algorithm downgrade. The policy is an interim measure, intended to
+provide the operational experience on which such a rule could later
+be based.<a href="#section-1-12" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="conventions-and-definitions">
@@ -1296,24 +1307,29 @@ Examples of post-quantum algorithms in DNSSEC are ML-DSA-44,
 algorithm 18 <span>[<a href="#I-D.westerbaan-dnssec-mldsa" class="cite xref">I-D.westerbaan-dnssec-mldsa</a>]</span>, based on <span>[<a href="#FIPS204" class="cite xref">FIPS204</a>]</span>,
 and MTL-ML-DSA-44, algorithm 19
 <span>[<a href="#I-D.kaizer-dnsop-ml-dsa-mtl-dnssec" class="cite xref">I-D.kaizer-dnsop-ml-dsa-mtl-dnssec</a>]</span>. Examples of traditional
-algorithms are ECDSA Curve P-256 with SHA-256 <span>[<a href="#RFC6605" class="cite xref">RFC6605</a>]</span> and
+algorithms are ECDSA Curve P-384 with SHA-384 <span>[<a href="#RFC6605" class="cite xref">RFC6605</a>]</span> and
 RSA/SHA-256 <span>[<a href="#RFC5702" class="cite xref">RFC5702</a>]</span>. A post-quantum or traditional signature is
 one made with an algorithm of that kind.<a href="#section-2-3" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-2-4">
         <dt id="section-2-4.1">Reference Algorithm Set:</dt>
         <dd style="margin-left: 1.5em" id="section-2-4.2">
-          <p id="section-2-4.2.1">For a zone with a DS RRset in its parent, the set of algorithms that
-appear in that authenticated DS RRset. For a zone with no DS RRset,
-such as the root zone, the set of algorithms of the trust anchors
-that the validator has configured for that zone. The same term is
-used in <span>[<a href="#I-D.jabley-dnsop-selective-rrsig" class="cite xref">I-D.jabley-dnsop-selective-rrsig</a>]</span>.<a href="#section-2-4.2.1" class="pilcrow">¶</a></p>
+          <p id="section-2-4.2.1">For a zone with a DS RRset in its parent, the set of algorithms
+that appear in that DS RRset (for a validator, the authenticated
+DS RRset). For a zone with no DS RRset, such as the root zone, the
+set of algorithms of the trust anchors for that zone: for a
+validator, those it has configured; for an authoritative server,
+which cannot know what each validator has configured, those
+published for the zone by its operator. The two coincide except
+while the algorithms of a zone's trust anchors are being changed.
+The same definition is used in
+<span>[<a href="#I-D.jabley-dnsop-selective-rrsig" class="cite xref">I-D.jabley-dnsop-selective-rrsig</a>]</span>.<a href="#section-2-4.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
 <dt id="section-2-4.3">Stream transport:</dt>
         <dd style="margin-left: 1.5em" id="section-2-4.4">
           <p id="section-2-4.4.1">DNS over TCP <span>[<a href="#RFC7766" class="cite xref">RFC7766</a>]</span>, DNS over TLS <span>[<a href="#RFC7858" class="cite xref">RFC7858</a>]</span>, DNS over HTTPS
-<span>[<a href="#RFC8484" class="cite xref">RFC8484</a>]</span>, DNS over QUIC <span>[<a href="#RFC9250" class="cite xref">RFC9250</a>]</span>, or any other transport for
-DNS messages other than UDP.<a href="#section-2-4.4.1" class="pilcrow">¶</a></p>
+<span>[<a href="#RFC8484" class="cite xref">RFC8484</a>]</span> or DNS over QUIC <span>[<a href="#RFC9250" class="cite xref">RFC9250</a>]</span>: at the time of writing,
+every standardised transport for DNS messages other than UDP.<a href="#section-2-4.4.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -1349,8 +1365,7 @@ are present in a response. Such a policy provides no protection
 against the attack it is intended to address: an attacker able to
 forge traditional signatures could simply remove the post-quantum
 signatures from the response, leaving a forged traditional signature
-that the validator would accept. This downgrade attack is also
-described in <span><a href="https://datatracker.ietf.org/doc/html/draft-westerbaan-dnssec-mldsa-04#section-7.2" class="relref">Section 7.2</a> of [<a href="#I-D.westerbaan-dnssec-mldsa" class="cite xref">I-D.westerbaan-dnssec-mldsa</a>]</span>.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
+that the validator would accept.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
 <p id="section-3.1-2">Keying the policy on the Reference Algorithm Set, which for most
 zones is the set of algorithms in the authenticated DS RRset, means
 that the absence of a post-quantum signature is detected, rather
@@ -1387,8 +1402,11 @@ which zones adopt post-quantum algorithms are discussed in
 authoritative server might omit them from responses sent over UDP
 <span>[<a href="#I-D.jabley-dnsop-selective-rrsig" class="cite xref">I-D.jabley-dnsop-selective-rrsig</a>]</span>. A validator implementing the
 policy described in <a href="#local_policy" class="auto internal xref">Section 3</a> obtains them over a stream
-transport, as described in that document, before concluding that an
-RRset is Bogus.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
+transport, encrypted where available <span>[<a href="#RFC9539" class="cite xref">RFC9539</a>]</span>, as described in
+that document, before concluding that an RRset is Bogus. Protection
+against downgrade is for validators that choose it, and those
+validators use stream transports; UDP is best-effort support for
+validators that do not.<a href="#section-3.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -1420,17 +1438,16 @@ guidance in Sections <a href="https://rfc-editor.org/rfc/rfc6840#section-5.4" cl
 failed validation without that policy. The policy described in
 <a href="#local_policy" class="auto internal xref">Section 3</a> is one example of such a policy; this Extended DNS
 Error is not specific to it.<a href="#section-4.1-1" class="pilcrow">¶</a></p>
-<p id="section-4.1-2">A human-readable explanation of the specific policy in force can be
+<p id="section-4.1-2">This Extended DNS Error differs from "DNSSEC Bogus" (6), which
+reports a validation failure under the usual rules and gives the
+client no reason to expect a different result from another resolver,
+and from "Unable to conform to policy" (28), which a DNS client proxy
+returns when it cannot meet transport requirements requested by its
+client <span>[<a href="#I-D.homburg-dnsop-codcp" class="cite xref">I-D.homburg-dnsop-codcp</a>]</span>. A resolver uses this code only
+when a validation failure is caused by its own local policy.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
+<p id="section-4.1-3">A human-readable explanation of the specific policy in force can be
 included in the EXTRA-TEXT field, as described in
-<span><a href="https://rfc-editor.org/rfc/rfc8914#section-2" class="relref">Section 2</a> of [<a href="#RFC8914" class="cite xref">RFC8914</a>]</span>.<a href="#section-4.1-2" class="pilcrow">¶</a></p>
-<p id="section-4.1-3">The structured EXTRA-TEXT format described in
-<span>[<a href="#I-D.ietf-dnsop-structured-dns-error" class="cite xref">I-D.ietf-dnsop-structured-dns-error</a>]</span>, and the references to
-filtering databases built on it in
-<span>[<a href="#I-D.ietf-dnsop-filtering-transparency" class="cite xref">I-D.ietf-dnsop-filtering-transparency</a>]</span>, are not used here.
-Those mechanisms apply to responses that have been filtered and are
-specified for use with the "Blocked", "Filtered", "Censored" and
-"Blocked by Upstream DNS Server" errors; a validation failure is not
-a filtering decision.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
+<span><a href="https://rfc-editor.org/rfc/rfc8914#section-2" class="relref">Section 2</a> of [<a href="#RFC8914" class="cite xref">RFC8914</a>]</span>.<a href="#section-4.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -1468,9 +1485,9 @@ considerations for algorithm rollovers in <span>[<a href="#RFC6781" class="cite 
       </ul>
 <p id="section-5-4">Local policy is often no friend of interoperability. In this case
 the parties affected by local policy decisions might well have made
-an informed decision to use a resolver with known local policy, in
-which case resulting differences in validation behaviour will
-presumably be well-aligned with the relying parties. However,
+an informed decision to use a resolver with a particular, desirable
+local policy, in which case resulting differences in validation
+behaviour will presumably be well-aligned with the relying parties. However,
 particular resolvers are also commonly assigned to devices without
 an informed decision-making process with an end user, in which case
 differences in behaviour might be surprising.<a href="#section-5-4" class="pilcrow">¶</a></p>
@@ -1557,13 +1574,9 @@ Served range:<a href="#section-6-1" class="pilcrow">¶</a></p>
         <dd>
 <span class="refAuthor">National Institute of Standards and Technology</span>, <span class="refTitle">"Module-Lattice-Based Digital Signature Standard"</span>, <span class="seriesInfo">FIPS 204</span>, <span class="seriesInfo">DOI 10.6028/NIST.FIPS.204</span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.204">https://doi.org/10.6028/NIST.FIPS.204</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="I-D.ietf-dnsop-filtering-transparency">[I-D.ietf-dnsop-filtering-transparency]</dt>
+<dt id="I-D.homburg-dnsop-codcp">[I-D.homburg-dnsop-codcp]</dt>
         <dd>
-<span class="refAuthor">Nottingham, M.</span> and <span class="refAuthor">D. Adrian</span>, <span class="refTitle">"DNS Filtering Transparency"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-dnsop-filtering-transparency-00</span>, <time datetime="2026-08-01" class="refDate">1 August 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-dnsop-filtering-transparency-00">https://datatracker.ietf.org/doc/html/draft-ietf-dnsop-filtering-transparency-00</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="I-D.ietf-dnsop-structured-dns-error">[I-D.ietf-dnsop-structured-dns-error]</dt>
-        <dd>
-<span class="refAuthor">Wing, D.</span>, <span class="refAuthor">Reddy.K, T.</span>, <span class="refAuthor">Cook, N.</span>, and <span class="refAuthor">M. Boucadair</span>, <span class="refTitle">"Structured Error Data for Filtered DNS"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-dnsop-structured-dns-error-27</span>, <time datetime="2026-07-29" class="refDate">29 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-dnsop-structured-dns-error-27">https://datatracker.ietf.org/doc/html/draft-ietf-dnsop-structured-dns-error-27</a>&gt;</span>. </dd>
+<span class="refAuthor">Homburg, P.</span>, <span class="refTitle">"Control Options For DNS Client Proxies"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-homburg-dnsop-codcp-01</span>, <time datetime="2023-07-07" class="refDate">7 July 2023</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-homburg-dnsop-codcp-01">https://datatracker.ietf.org/doc/html/draft-homburg-dnsop-codcp-01</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="I-D.jabley-dnsop-pq-dnssec-transition">[I-D.jabley-dnsop-pq-dnssec-transition]</dt>
         <dd>
@@ -1617,9 +1630,17 @@ Served range:<a href="#section-6-1" class="pilcrow">¶</a></p>
         <dd>
 <span class="refAuthor">Huitema, C.</span>, <span class="refAuthor">Dickinson, S.</span>, and <span class="refAuthor">A. Mankin</span>, <span class="refTitle">"DNS over Dedicated QUIC Connections"</span>, <span class="seriesInfo">RFC 9250</span>, <span class="seriesInfo">DOI 10.17487/RFC9250</span>, <time datetime="2022-05" class="refDate">May 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9250">https://www.rfc-editor.org/rfc/rfc9250</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="RFC9539">[RFC9539]</dt>
+        <dd>
+<span class="refAuthor">Gillmor, D. K., Ed.</span>, <span class="refAuthor">Salazar, J., Ed.</span>, and <span class="refAuthor">P. Hoffman, Ed.</span>, <span class="refTitle">"Unilateral Opportunistic Deployment of Encrypted Recursive-to-Authoritative DNS"</span>, <span class="seriesInfo">RFC 9539</span>, <span class="seriesInfo">DOI 10.17487/RFC9539</span>, <time datetime="2024-02" class="refDate">February 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9539">https://www.rfc-editor.org/rfc/rfc9539</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC9794">[RFC9794]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Driscoll, F.</span>, <span class="refAuthor">Parsons, M.</span>, and <span class="refAuthor">B. Hale</span>, <span class="refTitle">"Terminology for Post-Quantum Traditional Hybrid Schemes"</span>, <span class="seriesInfo">RFC 9794</span>, <span class="seriesInfo">DOI 10.17487/RFC9794</span>, <time datetime="2025-06" class="refDate">June 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9794">https://www.rfc-editor.org/rfc/rfc9794</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="SAC137">[SAC137]</dt>
+      <dd>
+<span class="refAuthor">ICANN Security and Stability Advisory Committee</span>, <span class="refTitle">"Preparing DNSSEC for Post-Quantum Cryptography"</span>, <span class="refContent">SSAC Report SAC137</span>, <time datetime="2026-12-11" class="refDate">11 December 2026</time>, <span>&lt;<a href="https://itp.cdn.icann.org/en/files/publications/sac-137-11-12-2026-en.pdf">https://itp.cdn.icann.org/en/files/publications/sac-137-11-12-2026-en.pdf</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
@@ -1631,13 +1652,14 @@ Served range:<a href="#section-6-1" class="pilcrow">¶</a></p>
       <h2 id="name-acknowledgments">
 <a href="#name-acknowledgments" class="section-name selfRef">Acknowledgments</a>
       </h2>
-<p id="appendix-A-1">Claude Code (Anthropic) was used in preparing this document: to
-explore ideas, to research prior work, to check statements about
-other documents and IANA registries, to check the document for
-internal consistency, to rearrange text for clarity, and to draft
-and edit text as directed by the author. Lumo Code was used for a
-further review before submission. The author reviewed the final text
-and is responsible for its content.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
+<p id="appendix-A-1">This document was prepared with the help of two AI tools. Claude Code
+(Anthropic) was used to explore ideas, to research prior work, to
+check statements about other documents and IANA registries, and to
+check the document for internal consistency. Lumo (Lumo Max 2.0) was
+used for an independent review of the document before submission. The
+text was written and edited by the author and by both tools, and it is
+difficult to assess precisely how much each contributed. The author
+reviewed the final text and is responsible for its content.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="authors-addresses">
