@@ -41,6 +41,24 @@ informative:
     seriesinfo:
       FIPS: PUB 204
     target: https://doi.org/10.6028/NIST.FIPS.204
+  I-D.jabley-dnsop-pq-dnssec-transition:
+    title: "A Transition Plan for Post-Quantum DNSSEC"
+    author:
+      fullname: Joe Abley
+      organization: Cloudflare
+    date: 2026
+    seriesinfo:
+      Internet-Draft: draft-jabley-dnsop-pq-dnssec-transition-00
+    refcontent: Work in Progress
+  I-D.jabley-dnsop-selective-rrsig:
+    title: "Selective Inclusion of DNSSEC Signatures in Authoritative Responses"
+    author:
+      fullname: Joe Abley
+      organization: Cloudflare
+    date: 2026
+    seriesinfo:
+      Internet-Draft: draft-jabley-dnsop-selective-rrsig-00
+    refcontent: Work in Progress
 
 --- abstract
 
@@ -141,29 +159,18 @@ Certain cryptographic algorithms have been identified as being too
 weak to withstand cryptanalytic attack by a quantum computer.
 Examples of such algorithms used in DNSSEC are ECDSA Curve P-256
 with SHA-256 {{?RFC6605}} and RSA/SHA-256 {{?RFC5702}}. In this
-document we refer to such algorithms as quantum-unsafe.
+document we refer to such algorithms as quantum-unsafe. Examples of
+algorithms considered quantum-safe include ML-DSA-44
+{{?I-D.westerbaan-dnssec-mldsa}}, based on {{FIPS204}}, and
+SLH-DSA-MTL {{?I-D.fregly-dnsop-slh-dsa-mtl-dnssec}}.
 
-However, there exist other algorithms that are considered quantum-safe,
-such as Module-Lattice-Based Digital Signature Standard {{FIPS204}}
-whose use in DNSSEC as ML-DSA-44 is described in
-{{?I-D.westerbaan-dnssec-mldsa}}.
-
-Quantum-safe algorithms are not widely deployed in DNSSEC at the
-time of writing, and there is no known prediction of their rapid
-deployment. DNSSEC validators disregard DS records that specify
-algorithms they do not support, and treat a zone for which no
-supported algorithm remains as unsigned ({{Section 5.2 of !RFC4035}},
-{{Section 5.2 of !RFC6840}}).
-
-To publish data in the DNS with broad integrity protection for
-relying parties that includes the use of quantum-safe algorithms,
-it is therefore necessary to include multiple signatures over the
-subject data: signatures with widely deployed, quantum-unsafe
-algorithms for the legacy population of validators and also signatures
-with poorly deployed, quantum-safe algorithms intended for validators
-that support them.  Signing with quantum-safe algorithms alone would
-afford no integrity protection at all to the legacy validator
-population.
+Few validators support quantum-safe algorithms, and a validator that
+supports none of the algorithms in a zone's DS RRset treats the zone
+as unsigned ({{Section 5.2 of !RFC4035}}, {{Section 5.2 of !RFC6840}}).
+Zones that adopt quantum-safe algorithms will therefore be signed
+with both kinds of algorithm for an extended period. A plan for that
+transition, and the place of the policy described here within it, is
+described in {{I-D.jabley-dnsop-pq-dnssec-transition}}.
 
 The classification of algorithms as quantum-safe or quantum-unsafe
 imagines a future in which the ability to validate a signature made
@@ -225,16 +232,12 @@ other zones it adds the failure modes described in
 
 ## Responses Without Quantum-Safe Signatures {#omitted}
 
-Signatures made using quantum-safe algorithms can be large. An
-authoritative server might omit some signatures from responses sent
-over UDP in order to limit response size, or a response might be
-truncated. A validator implementing the policy described in
-{{local_policy}} that receives a response over UDP that lacks an
-expected quantum-safe signature can retry the query over a stream
-transport, such as TCP {{?RFC7766}}, DNS over TLS (DoT) {{?RFC7858}},
-DNS over HTTPS (DoH) {{?RFC8484}} or DNS over QUIC (DoQ) {{?RFC9250}},
-before concluding that the RRset is Bogus.
-
+Signatures made using quantum-safe algorithms can be large, and an
+authoritative server might omit them from responses sent over UDP
+{{I-D.jabley-dnsop-selective-rrsig}}. A validator implementing the
+policy described in {{local_policy}} obtains them over a stream
+transport, as described in that document, before concluding that an
+RRset is Bogus.
 
 # Signals to Clients of Resolvers {#signal}
 
