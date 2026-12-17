@@ -108,18 +108,9 @@ follows:
 >    This document specifies that a resolver &#83;HOULD accept any valid RRSIG
 >    as sufficient, and only determine that an RRset is Bogus if all
 >    RRSIGs fail validation.
->
->    If a resolver adopts a more restrictive policy, there's a danger that
->    properly signed data might unnecessarily fail validation due to cache
->    timing issues.  Furthermore, certain zone management techniques, like
->    the Double Signature Zone Signing Key Rollover method described in
->    Section 4.2.1.2 of {{?RFC6781}}, will not work reliably.  Such a
->    resolver is also vulnerable to malicious insertion of gibberish
->    signatures.
 
-The Double-Signature Zone Signing Key Rollover method is in fact
-described in {{Section 4.1.1.2 of ?RFC6781}}; the section number in
-the quoted text appears to be an error.
+The same section goes on to describe the costs of a more restrictive
+policy, which are discussed in {{security}}.
 
 {{Section 5.11 of !RFC6840}} makes a similar point about algorithms
 signalled in a zone's DS RRset:
@@ -134,6 +125,18 @@ to the introduction of quantum-safe algorithms in DNSSEC, and
 defines a signal that can be used to inform a relying party that
 validation failed because of such a policy.
 
+Zones that adopt quantum-safe algorithms will be signed with both
+quantum-safe and quantum-unsafe algorithms for an extended period,
+since few validators support the former and a validator that
+supports none of the algorithms in a zone's DS RRset treats the zone
+as unsigned ({{Section 5.2 of !RFC4035}}). While a zone is signed
+with both, a validator following {{Section 5.11 of RFC6840}} gains
+no protection from the quantum-safe signatures, since a valid
+quantum-unsafe signature is sufficient. The policy described here
+is what lets such a validator benefit from them. The overall
+transition, and the place of this policy within it, are described
+in {{I-D.jabley-dnsop-pq-dnssec-transition}}.
+
 
 # Conventions and Definitions
 
@@ -143,41 +146,18 @@ This document specifies no requirements of its own. Capitalised key
 words that appear in text quoted from other documents have the
 meanings given to them in those documents.
 
-This document applies the phrase "quantum-safe" to cryptographic
-algorithms and signatures made by those algorithms in the loose
-sense of offering acceptable protection against cryptanalytic attack
-by a quantum computer. This usage is consistent with general,
-contemporary discussion of so-called post-quantum cryptography.
+Quantum-safe:
+: Describes a cryptographic algorithm, or a signature made with one,
+  that is believed to offer acceptable protection against
+  cryptanalytic attack by a quantum computer, in the loose sense used
+  in contemporary discussion of post-quantum cryptography. Examples
+  in DNSSEC include ML-DSA-44 {{?I-D.westerbaan-dnssec-mldsa}}, based
+  on {{FIPS204}}, and SLH-DSA-MTL
+  {{?I-D.fregly-dnsop-slh-dsa-mtl-dnssec}}.
 
-This document uses the phrase "quantum-unsafe" to mean something
-that is not quantum-safe.
-
-
-# Deployment of Quantum-Safe Algorithms in DNSSEC {#deployment}
-
-Certain cryptographic algorithms have been identified as being too
-weak to withstand cryptanalytic attack by a quantum computer.
-Examples of such algorithms used in DNSSEC are ECDSA Curve P-256
-with SHA-256 {{?RFC6605}} and RSA/SHA-256 {{?RFC5702}}. In this
-document we refer to such algorithms as quantum-unsafe. Examples of
-algorithms considered quantum-safe include ML-DSA-44
-{{?I-D.westerbaan-dnssec-mldsa}}, based on {{FIPS204}}, and
-SLH-DSA-MTL {{?I-D.fregly-dnsop-slh-dsa-mtl-dnssec}}.
-
-Few validators support quantum-safe algorithms, and a validator that
-supports none of the algorithms in a zone's DS RRset treats the zone
-as unsigned ({{Section 5.2 of !RFC4035}}, {{Section 5.2 of !RFC6840}}).
-Zones that adopt quantum-safe algorithms will therefore be signed
-with both kinds of algorithm for an extended period. A plan for that
-transition, and the place of the policy described here within it, is
-described in {{I-D.jabley-dnsop-pq-dnssec-transition}}.
-
-The classification of algorithms as quantum-safe or quantum-unsafe
-imagines a future in which the ability to validate a signature made
-by a quantum-unsafe algorithm no longer provides sufficient confidence
-that the signed data are authentic. However, a signature over the same
-data by a quantum-safe algorithm would provide that confidence, to
-a validator that is equipped to use it.
+Quantum-unsafe:
+: Not quantum-safe. Examples in DNSSEC include ECDSA Curve P-256 with
+  SHA-256 {{?RFC6605}} and RSA/SHA-256 {{?RFC5702}}.
 
 # A Local Policy for Quantum-Safe Validation {#local_policy}
 
@@ -227,8 +207,10 @@ The policy described in {{local_policy}} therefore provides protection
 against a quantum-capable attacker only for zones where every DS
 RRset in the chain of trust, from the trust anchor down, is itself
 protected by a quantum-safe signature that the policy requires. For
-other zones it adds the failure modes described in
-{{Section 5.4 of RFC6840}} without a corresponding gain in security.
+other zones it adds the costs described in {{security}} without a
+corresponding gain in security. The consequences for the order in
+which zones adopt quantum-safe algorithms are discussed in
+{{I-D.jabley-dnsop-pq-dnssec-transition}}.
 
 ## Responses Without Quantum-Safe Signatures {#omitted}
 
@@ -277,11 +259,7 @@ specified for use with the "Blocked", "Filtered", "Censored" and
 a filtering decision.
 
 
-# Security Considerations
-
-This document provides an example of local policy relating to DNSSEC
-validation that could be employed by the operator of a security-aware
-resolver to address weaknesses in quantum-unsafe signing algorithms.
+# Security Considerations {#security}
 
 The protection the policy offers depends on how it is keyed and on
 the chain of trust above the zone concerned, as described in
