@@ -33,6 +33,13 @@ author:
 normative:
 
 informative:
+  SAC137:
+    title: "Preparing DNSSEC for Post-Quantum Cryptography"
+    author:
+      org: ICANN Security and Stability Advisory Committee
+    date: 2026-12-11
+    refcontent: SSAC Report SAC137
+    target: https://itp.cdn.icann.org/en/files/publications/sac-137-11-12-2026-en.pdf
   FIPS204:
     title: "Module-Lattice-Based Digital Signature Standard"
     author:
@@ -137,6 +144,18 @@ is what lets such a validator benefit from them. The overall
 transition, and the place of this policy within it, are described
 in {{I-D.jabley-dnsop-pq-dnssec-transition}}.
 
+{{SAC137}} (Action 2) asks the IETF to specify how validators'
+algorithm preferences should interact with the incremental deployment
+of post-quantum algorithms, so that a validator with a post-quantum
+chain of trust need not accept a traditional algorithm. This document
+describes such a policy as local policy rather than as a change to
+{{RFC6840}}. It is too early to know which post-quantum algorithms
+will succeed, or whether zones will eventually be signed with one
+algorithm or several, and so too early for a general rule about
+algorithm downgrade. The policy is an interim measure, intended to
+provide the operational experience on which such a rule could later
+be based.
+
 
 # Conventions and Definitions
 
@@ -152,21 +171,26 @@ Examples of post-quantum algorithms in DNSSEC are ML-DSA-44,
 algorithm 18 {{?I-D.westerbaan-dnssec-mldsa}}, based on {{FIPS204}},
 and MTL-ML-DSA-44, algorithm 19
 {{?I-D.kaizer-dnsop-ml-dsa-mtl-dnssec}}. Examples of traditional
-algorithms are ECDSA Curve P-256 with SHA-256 {{?RFC6605}} and
+algorithms are ECDSA Curve P-384 with SHA-384 {{?RFC6605}} and
 RSA/SHA-256 {{?RFC5702}}. A post-quantum or traditional signature is
 one made with an algorithm of that kind.
 
 Reference Algorithm Set:
-: For a zone with a DS RRset in its parent, the set of algorithms that
-  appear in that authenticated DS RRset. For a zone with no DS RRset,
-  such as the root zone, the set of algorithms of the trust anchors
-  that the validator has configured for that zone. The same term is
-  used in {{I-D.jabley-dnsop-selective-rrsig}}.
+: For a zone with a DS RRset in its parent, the set of algorithms
+  that appear in that DS RRset (for a validator, the authenticated
+  DS RRset). For a zone with no DS RRset, such as the root zone, the
+  set of algorithms of the trust anchors for that zone: for a
+  validator, those it has configured; for an authoritative server,
+  which cannot know what each validator has configured, those
+  published for the zone by its operator. The two coincide except
+  while the algorithms of a zone's trust anchors are being changed.
+  The same definition is used in
+  {{I-D.jabley-dnsop-selective-rrsig}}.
 
 Stream transport:
 : DNS over TCP {{?RFC7766}}, DNS over TLS {{?RFC7858}}, DNS over HTTPS
-  {{?RFC8484}}, DNS over QUIC {{?RFC9250}}, or any other transport for
-  DNS messages other than UDP.
+  {{?RFC8484}} or DNS over QUIC {{?RFC9250}}: at the time of writing,
+  every standardised transport for DNS messages other than UDP.
 
 
 # A Local Policy for Post-Quantum Validation {#local_policy}
@@ -198,8 +222,7 @@ are present in a response. Such a policy provides no protection
 against the attack it is intended to address: an attacker able to
 forge traditional signatures could simply remove the post-quantum
 signatures from the response, leaving a forged traditional signature
-that the validator would accept. This downgrade attack is also
-described in {{Section 7.2 of ?I-D.westerbaan-dnssec-mldsa}}.
+that the validator would accept.
 
 Keying the policy on the Reference Algorithm Set, which for most
 zones is the set of algorithms in the authenticated DS RRset, means
@@ -230,8 +253,11 @@ Signatures made using post-quantum algorithms can be large, and an
 authoritative server might omit them from responses sent over UDP
 {{I-D.jabley-dnsop-selective-rrsig}}. A validator implementing the
 policy described in {{local_policy}} obtains them over a stream
-transport, as described in that document, before concluding that an
-RRset is Bogus.
+transport, encrypted where available {{?RFC9539}}, as described in
+that document, before concluding that an RRset is Bogus. Protection
+against downgrade is for validators that choose it, and those
+validators use stream transports; UDP is best-effort support for
+validators that do not.
 
 # Signals to Clients of Resolvers {#signal}
 
@@ -257,18 +283,17 @@ failed validation without that policy. The policy described in
 {{local_policy}} is one example of such a policy; this Extended DNS
 Error is not specific to it.
 
+This Extended DNS Error differs from "DNSSEC Bogus" (6), which
+reports a validation failure under the usual rules and gives the
+client no reason to expect a different result from another resolver,
+and from "Unable to conform to policy" (28), which a DNS client proxy
+returns when it cannot meet transport requirements requested by its
+client {{?I-D.homburg-dnsop-codcp}}. A resolver uses this code only
+when a validation failure is caused by its own local policy.
+
 A human-readable explanation of the specific policy in force can be
 included in the EXTRA-TEXT field, as described in
 {{Section 2 of RFC8914}}.
-
-The structured EXTRA-TEXT format described in
-{{?I-D.ietf-dnsop-structured-dns-error}}, and the references to
-filtering databases built on it in
-{{?I-D.ietf-dnsop-filtering-transparency}}, are not used here.
-Those mechanisms apply to responses that have been filtered and are
-specified for use with the "Blocked", "Filtered", "Censored" and
-"Blocked by Upstream DNS Server" errors; a validation failure is not
-a filtering decision.
 
 
 # Security Considerations {#security}
@@ -299,9 +324,9 @@ apply here:
 
 Local policy is often no friend of interoperability. In this case
 the parties affected by local policy decisions might well have made
-an informed decision to use a resolver with known local policy, in
-which case resulting differences in validation behaviour will
-presumably be well-aligned with the relying parties. However,
+an informed decision to use a resolver with a particular, desirable
+local policy, in which case resulting differences in validation
+behaviour will presumably be well-aligned with the relying parties. However,
 particular resolvers are also commonly assigned to devices without
 an informed decision-making process with an end user, in which case
 differences in behaviour might be surprising.
@@ -333,10 +358,11 @@ Reference:
 # Acknowledgments
 {:numbered="false"}
 
-Claude Code (Anthropic) was used in preparing this document: to
-explore ideas, to research prior work, to check statements about
-other documents and IANA registries, to check the document for
-internal consistency, to rearrange text for clarity, and to draft
-and edit text as directed by the author. Lumo Code was used for a
-further review before submission. The author reviewed the final text
-and is responsible for its content.
+This document was prepared with the help of two AI tools. Claude Code
+(Anthropic) was used to explore ideas, to research prior work, to
+check statements about other documents and IANA registries, and to
+check the document for internal consistency. Lumo (Lumo Max 2.0) was
+used for an independent review of the document before submission. The
+text was written and edited by the author and by both tools, and it is
+difficult to assess precisely how much each contributed. The author
+reviewed the final text and is responsible for its content.
