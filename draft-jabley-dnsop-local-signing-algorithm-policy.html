@@ -22,7 +22,7 @@ client that a response failed validation because of it.
 <meta content="dnssec" name="keyword">
 <meta content="local policy" name="keyword">
 <meta content="algorithm" name="keyword">
-<meta content="PQC" name="keyword">
+<meta content="post-quantum" name="keyword">
 <meta content="draft-jabley-dnsop-local-signing-algorithm-policy-latest" name="ietf.draft">
 <!-- Generator version information:
   xml2rfc 3.35.0
@@ -1294,10 +1294,29 @@ meanings given to them in those documents.<a href="#section-2-2" class="pilcrow"
 "traditional algorithm" as defined in <span><a href="https://rfc-editor.org/rfc/rfc9794#section-2" class="relref">Section 2</a> of [<a href="#RFC9794" class="cite xref">RFC9794</a>]</span>.
 Examples of post-quantum algorithms in DNSSEC are ML-DSA-44,
 algorithm 18 <span>[<a href="#I-D.westerbaan-dnssec-mldsa" class="cite xref">I-D.westerbaan-dnssec-mldsa</a>]</span>, based on <span>[<a href="#FIPS204" class="cite xref">FIPS204</a>]</span>,
-and MTL-ML-DSA-44, algorithm 19 <span>[<a href="#I-D.kaizer-dnsop-ml-dsa-mtl-dnssec" class="cite xref">I-D.kaizer-dnsop-ml-dsa-mtl-dnssec</a>]</span>. Examples of
-traditional algorithms are ECDSA Curve P-256 with SHA-256
-<span>[<a href="#RFC6605" class="cite xref">RFC6605</a>]</span> and RSA/SHA-256 <span>[<a href="#RFC5702" class="cite xref">RFC5702</a>]</span>. A post-quantum or
-traditional signature is one made with an algorithm of that kind.<a href="#section-2-3" class="pilcrow">¶</a></p>
+and MTL-ML-DSA-44, algorithm 19
+<span>[<a href="#I-D.kaizer-dnsop-ml-dsa-mtl-dnssec" class="cite xref">I-D.kaizer-dnsop-ml-dsa-mtl-dnssec</a>]</span>. Examples of traditional
+algorithms are ECDSA Curve P-256 with SHA-256 <span>[<a href="#RFC6605" class="cite xref">RFC6605</a>]</span> and
+RSA/SHA-256 <span>[<a href="#RFC5702" class="cite xref">RFC5702</a>]</span>. A post-quantum or traditional signature is
+one made with an algorithm of that kind.<a href="#section-2-3" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-2-4">
+        <dt id="section-2-4.1">Reference Algorithm Set:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-4.2">
+          <p id="section-2-4.2.1">For a zone with a DS RRset in its parent, the set of algorithms that
+appear in that authenticated DS RRset. For a zone with no DS RRset,
+such as the root zone, the set of algorithms of the trust anchors
+that the validator has configured for that zone. The same term is
+used in <span>[<a href="#I-D.jabley-dnsop-selective-rrsig" class="cite xref">I-D.jabley-dnsop-selective-rrsig</a>]</span>.<a href="#section-2-4.2.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-4.3">Stream transport:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-4.4">
+          <p id="section-2-4.4.1">DNS over TCP <span>[<a href="#RFC7766" class="cite xref">RFC7766</a>]</span>, DNS over TLS <span>[<a href="#RFC7858" class="cite xref">RFC7858</a>]</span>, DNS over HTTPS
+<span>[<a href="#RFC8484" class="cite xref">RFC8484</a>]</span>, DNS over QUIC <span>[<a href="#RFC9250" class="cite xref">RFC9250</a>]</span>, or any other transport for
+DNS messages other than UDP.<a href="#section-2-4.4.1" class="pilcrow">¶</a></p>
+</dd>
+      <dd class="break"></dd>
+</dl>
 </section>
 </div>
 <div id="local_policy">
@@ -1307,18 +1326,18 @@ traditional signature is one made with an algorithm of that kind.<a href="#secti
       </h2>
 <p id="section-3-1">A validator that supports one or more post-quantum algorithms might
 implement the following local policy.<a href="#section-3-1" class="pilcrow">¶</a></p>
-<p id="section-3-2">For a zone whose authenticated DS RRset, or whose configured trust
-anchor, includes a post-quantum algorithm that the validator supports, a signature made using a traditional algorithm
-is not considered sufficient to authenticate any RRset in that zone.
-Such an RRset is authenticated only by a valid signature made using a
-supported post-quantum algorithm that is present in the DS RRset; if
-no such signature validates, the RRset is treated as Bogus, regardless
-of the validity of any signature made using a traditional algorithm.<a href="#section-3-2" class="pilcrow">¶</a></p>
-<p id="section-3-3">For a zone whose authenticated DS RRset includes no supported
+<p id="section-3-2">For a zone whose Reference Algorithm Set includes a post-quantum
+algorithm that the validator supports, a signature made using a
+traditional algorithm is not considered sufficient to authenticate
+any RRset in that zone. Such an RRset is authenticated only by a
+valid signature made using a supported post-quantum algorithm in the
+Reference Algorithm Set; if no such signature validates, the RRset is
+treated as Bogus, regardless of the validity of any signature made
+using a traditional algorithm.<a href="#section-3-2" class="pilcrow">¶</a></p>
+<p id="section-3-3">For a zone whose Reference Algorithm Set includes no supported
 post-quantum algorithm, validation proceeds as specified in
 <span>[<a href="#RFC4035" class="cite xref">RFC4035</a>]</span> and <span>[<a href="#RFC6840" class="cite xref">RFC6840</a>]</span>.<a href="#section-3-3" class="pilcrow">¶</a></p>
-<p id="section-3-4">This policy departs from the guidance in Sections <a href="https://rfc-editor.org/rfc/rfc6840#section-5.4" class="relref">5.4</a> and <a href="https://rfc-editor.org/rfc/rfc6840#section-5.11" class="relref">5.11</a> of <span>[<a href="#RFC6840" class="cite xref">RFC6840</a>]</span>
-quoted in <a href="#intro" class="auto internal xref">Section 1</a>.<a href="#section-3-4" class="pilcrow">¶</a></p>
+<p id="section-3-4">This policy departs from the guidance in Sections <a href="https://rfc-editor.org/rfc/rfc6840#section-5.4" class="relref">5.4</a> and <a href="https://rfc-editor.org/rfc/rfc6840#section-5.11" class="relref">5.11</a> of <span>[<a href="#RFC6840" class="cite xref">RFC6840</a>]</span> quoted in <a href="#intro" class="auto internal xref">Section 1</a>.<a href="#section-3-4" class="pilcrow">¶</a></p>
 <div id="downgrade">
 <section id="section-3.1">
         <h3 id="name-why-the-policy-is-keyed-on-">
@@ -1332,9 +1351,10 @@ forge traditional signatures could simply remove the post-quantum
 signatures from the response, leaving a forged traditional signature
 that the validator would accept. This downgrade attack is also
 described in <span><a href="https://datatracker.ietf.org/doc/html/draft-westerbaan-dnssec-mldsa-04#section-7.2" class="relref">Section 7.2</a> of [<a href="#I-D.westerbaan-dnssec-mldsa" class="cite xref">I-D.westerbaan-dnssec-mldsa</a>]</span>.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
-<p id="section-3.1-2">Keying the policy on the algorithms signalled in the authenticated
-DS RRset means that the absence of a post-quantum signature is
-detected, rather than silently tolerated.<a href="#section-3.1-2" class="pilcrow">¶</a></p>
+<p id="section-3.1-2">Keying the policy on the Reference Algorithm Set, which for most
+zones is the set of algorithms in the authenticated DS RRset, means
+that the absence of a post-quantum signature is detected, rather
+than silently tolerated.<a href="#section-3.1-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="chain">
@@ -1521,12 +1541,8 @@ Served range:<a href="#section-6-1" class="pilcrow">¶</a></p>
 <span class="refAuthor">Hoffman, P.</span>, <span class="refTitle">"DNS Security Extensions (DNSSEC)"</span>, <span class="seriesInfo">BCP 237</span>, <span class="seriesInfo">RFC 9364</span>, <span class="seriesInfo">DOI 10.17487/RFC9364</span>, <time datetime="2023-02" class="refDate">February 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9364">https://www.rfc-editor.org/rfc/rfc9364</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9499">[RFC9499]</dt>
-        <dd>
-<span class="refAuthor">Hoffman, P.</span> and <span class="refAuthor">K. Fujiwara</span>, <span class="refTitle">"DNS Terminology"</span>, <span class="seriesInfo">BCP 219</span>, <span class="seriesInfo">RFC 9499</span>, <span class="seriesInfo">DOI 10.17487/RFC9499</span>, <time datetime="2024-03" class="refDate">March 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9499">https://www.rfc-editor.org/rfc/rfc9499</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC9794">[RFC9794]</dt>
       <dd>
-<span class="refAuthor">Driscoll, F.</span>, <span class="refAuthor">Parsons, M.</span>, and <span class="refAuthor">B. Hale</span>, <span class="refTitle">"Terminology for Post-Quantum Traditional Hybrid Schemes"</span>, <span class="seriesInfo">RFC 9794</span>, <span class="seriesInfo">DOI 10.17487/RFC9794</span>, <time datetime="2025-06" class="refDate">June 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9794">https://www.rfc-editor.org/rfc/rfc9794</a>&gt;</span>. </dd>
+<span class="refAuthor">Hoffman, P.</span> and <span class="refAuthor">K. Fujiwara</span>, <span class="refTitle">"DNS Terminology"</span>, <span class="seriesInfo">BCP 219</span>, <span class="seriesInfo">RFC 9499</span>, <span class="seriesInfo">DOI 10.17487/RFC9499</span>, <time datetime="2024-03" class="refDate">March 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9499">https://www.rfc-editor.org/rfc/rfc9499</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
@@ -1539,7 +1555,7 @@ Served range:<a href="#section-6-1" class="pilcrow">¶</a></p>
 <dl class="references">
 <dt id="FIPS204">[FIPS204]</dt>
         <dd>
-<span class="refAuthor">National Institute of Standards and Technology (NIST)</span>, <span class="refTitle">"Module-Lattice-Based Digital Signature Standard"</span>, <span class="seriesInfo">FIPS PUB 204</span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.204">https://doi.org/10.6028/NIST.FIPS.204</a>&gt;</span>. </dd>
+<span class="refAuthor">National Institute of Standards and Technology</span>, <span class="refTitle">"Module-Lattice-Based Digital Signature Standard"</span>, <span class="seriesInfo">FIPS 204</span>, <span class="seriesInfo">DOI 10.6028/NIST.FIPS.204</span>, <time datetime="2024-08" class="refDate">August 2024</time>, <span>&lt;<a href="https://doi.org/10.6028/NIST.FIPS.204">https://doi.org/10.6028/NIST.FIPS.204</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="I-D.ietf-dnsop-filtering-transparency">[I-D.ietf-dnsop-filtering-transparency]</dt>
         <dd>
@@ -1582,8 +1598,28 @@ Served range:<a href="#section-6-1" class="pilcrow">¶</a></p>
 <span class="refAuthor">Kolkman, O.</span>, <span class="refAuthor">Mekking, W.</span>, and <span class="refAuthor">R. Gieben</span>, <span class="refTitle">"DNSSEC Operational Practices, Version 2"</span>, <span class="seriesInfo">RFC 6781</span>, <span class="seriesInfo">DOI 10.17487/RFC6781</span>, <time datetime="2012-12" class="refDate">December 2012</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc6781">https://www.rfc-editor.org/rfc/rfc6781</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC7583">[RFC7583]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Morris, S.</span>, <span class="refAuthor">Ihren, J.</span>, <span class="refAuthor">Dickinson, J.</span>, and <span class="refAuthor">W. Mekking</span>, <span class="refTitle">"DNSSEC Key Rollover Timing Considerations"</span>, <span class="seriesInfo">RFC 7583</span>, <span class="seriesInfo">DOI 10.17487/RFC7583</span>, <time datetime="2015-10" class="refDate">October 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7583">https://www.rfc-editor.org/rfc/rfc7583</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7766">[RFC7766]</dt>
+        <dd>
+<span class="refAuthor">Dickinson, J.</span>, <span class="refAuthor">Dickinson, S.</span>, <span class="refAuthor">Bellis, R.</span>, <span class="refAuthor">Mankin, A.</span>, and <span class="refAuthor">D. Wessels</span>, <span class="refTitle">"DNS Transport over TCP - Implementation Requirements"</span>, <span class="seriesInfo">RFC 7766</span>, <span class="seriesInfo">DOI 10.17487/RFC7766</span>, <time datetime="2016-03" class="refDate">March 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7766">https://www.rfc-editor.org/rfc/rfc7766</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC7858">[RFC7858]</dt>
+        <dd>
+<span class="refAuthor">Hu, Z.</span>, <span class="refAuthor">Zhu, L.</span>, <span class="refAuthor">Heidemann, J.</span>, <span class="refAuthor">Mankin, A.</span>, <span class="refAuthor">Wessels, D.</span>, and <span class="refAuthor">P. Hoffman</span>, <span class="refTitle">"Specification for DNS over Transport Layer Security (TLS)"</span>, <span class="seriesInfo">RFC 7858</span>, <span class="seriesInfo">DOI 10.17487/RFC7858</span>, <time datetime="2016-05" class="refDate">May 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7858">https://www.rfc-editor.org/rfc/rfc7858</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC8484">[RFC8484]</dt>
+        <dd>
+<span class="refAuthor">Hoffman, P.</span> and <span class="refAuthor">P. McManus</span>, <span class="refTitle">"DNS Queries over HTTPS (DoH)"</span>, <span class="seriesInfo">RFC 8484</span>, <span class="seriesInfo">DOI 10.17487/RFC8484</span>, <time datetime="2018-10" class="refDate">October 2018</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8484">https://www.rfc-editor.org/rfc/rfc8484</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9250">[RFC9250]</dt>
+        <dd>
+<span class="refAuthor">Huitema, C.</span>, <span class="refAuthor">Dickinson, S.</span>, and <span class="refAuthor">A. Mankin</span>, <span class="refTitle">"DNS over Dedicated QUIC Connections"</span>, <span class="seriesInfo">RFC 9250</span>, <span class="seriesInfo">DOI 10.17487/RFC9250</span>, <time datetime="2022-05" class="refDate">May 2022</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9250">https://www.rfc-editor.org/rfc/rfc9250</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9794">[RFC9794]</dt>
+      <dd>
+<span class="refAuthor">Driscoll, F.</span>, <span class="refAuthor">Parsons, M.</span>, and <span class="refAuthor">B. Hale</span>, <span class="refTitle">"Terminology for Post-Quantum Traditional Hybrid Schemes"</span>, <span class="seriesInfo">RFC 9794</span>, <span class="seriesInfo">DOI 10.17487/RFC9794</span>, <time datetime="2025-06" class="refDate">June 2025</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9794">https://www.rfc-editor.org/rfc/rfc9794</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>

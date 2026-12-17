@@ -168,22 +168,32 @@ Table of Contents
    [RFC6605] and RSA/SHA-256 [RFC5702].  A post-quantum or traditional
    signature is one made with an algorithm of that kind.
 
+   Reference Algorithm Set:  For a zone with a DS RRset in its parent,
+      the set of algorithms that appear in that authenticated DS RRset.
+      For a zone with no DS RRset, such as the root zone, the set of
+      algorithms of the trust anchors that the validator has configured
+      for that zone.  The same term is used in
+      [I-D.jabley-dnsop-selective-rrsig].
+
+   Stream transport:  DNS over TCP [RFC7766], DNS over TLS [RFC7858],
+      DNS over HTTPS [RFC8484], DNS over QUIC [RFC9250], or any other
+      transport for DNS messages other than UDP.
+
 3.  A Local Policy for Post-Quantum Validation
 
    A validator that supports one or more post-quantum algorithms might
    implement the following local policy.
 
-   For a zone whose authenticated DS RRset, or whose configured trust
-   anchor, includes a post-quantum algorithm that the validator
-   supports, a signature made using a traditional algorithm is not
-   considered sufficient to authenticate any RRset in that zone.  Such
-   an RRset is authenticated only by a valid signature made using a
-   supported post-quantum algorithm that is present in the DS RRset; if
-   no such signature validates, the RRset is treated as Bogus,
-   regardless of the validity of any signature made using a traditional
-   algorithm.
+   For a zone whose Reference Algorithm Set includes a post-quantum
+   algorithm that the validator supports, a signature made using a
+   traditional algorithm is not considered sufficient to authenticate
+   any RRset in that zone.  Such an RRset is authenticated only by a
+   valid signature made using a supported post-quantum algorithm in the
+   Reference Algorithm Set; if no such signature validates, the RRset is
+   treated as Bogus, regardless of the validity of any signature made
+   using a traditional algorithm.
 
-   For a zone whose authenticated DS RRset includes no supported post-
+   For a zone whose Reference Algorithm Set includes no supported post-
    quantum algorithm, validation proceeds as specified in [RFC4035] and
    [RFC6840].
 
@@ -201,9 +211,10 @@ Table of Contents
    that the validator would accept.  This downgrade attack is also
    described in Section 7.2 of [I-D.westerbaan-dnssec-mldsa].
 
-   Keying the policy on the algorithms signalled in the authenticated DS
-   RRset means that the absence of a post-quantum signature is detected,
-   rather than silently tolerated.
+   Keying the policy on the Reference Algorithm Set, which for most
+   zones is the set of algorithms in the authenticated DS RRset, means
+   that the absence of a post-quantum signature is detected, rather than
+   silently tolerated.
 
 3.2.  Dependency on the Chain of Trust
 
@@ -354,16 +365,11 @@ Table of Contents
               RFC 9499, DOI 10.17487/RFC9499, March 2024,
               <https://www.rfc-editor.org/rfc/rfc9499>.
 
-   [RFC9794]  Driscoll, F., Parsons, M., and B. Hale, "Terminology for
-              Post-Quantum Traditional Hybrid Schemes", RFC 9794,
-              DOI 10.17487/RFC9794, June 2025,
-              <https://www.rfc-editor.org/rfc/rfc9794>.
-
 7.2.  Informative References
 
-   [FIPS204]  National Institute of Standards and Technology (NIST),
-              "Module-Lattice-Based Digital Signature Standard",
-              FIPS PUB 204, August 2024,
+   [FIPS204]  National Institute of Standards and Technology, "Module-
+              Lattice-Based Digital Signature Standard", FIPS 204,
+              DOI 10.6028/NIST.FIPS.204, August 2024,
               <https://doi.org/10.6028/NIST.FIPS.204>.
 
    [I-D.ietf-dnsop-filtering-transparency]
@@ -433,6 +439,30 @@ Table of Contents
               "DNSSEC Key Rollover Timing Considerations", RFC 7583,
               DOI 10.17487/RFC7583, October 2015,
               <https://www.rfc-editor.org/rfc/rfc7583>.
+
+   [RFC7766]  Dickinson, J., Dickinson, S., Bellis, R., Mankin, A., and
+              D. Wessels, "DNS Transport over TCP - Implementation
+              Requirements", RFC 7766, DOI 10.17487/RFC7766, March 2016,
+              <https://www.rfc-editor.org/rfc/rfc7766>.
+
+   [RFC7858]  Hu, Z., Zhu, L., Heidemann, J., Mankin, A., Wessels, D.,
+              and P. Hoffman, "Specification for DNS over Transport
+              Layer Security (TLS)", RFC 7858, DOI 10.17487/RFC7858, May
+              2016, <https://www.rfc-editor.org/rfc/rfc7858>.
+
+   [RFC8484]  Hoffman, P. and P. McManus, "DNS Queries over HTTPS
+              (DoH)", RFC 8484, DOI 10.17487/RFC8484, October 2018,
+              <https://www.rfc-editor.org/rfc/rfc8484>.
+
+   [RFC9250]  Huitema, C., Dickinson, S., and A. Mankin, "DNS over
+              Dedicated QUIC Connections", RFC 9250,
+              DOI 10.17487/RFC9250, May 2022,
+              <https://www.rfc-editor.org/rfc/rfc9250>.
+
+   [RFC9794]  Driscoll, F., Parsons, M., and B. Hale, "Terminology for
+              Post-Quantum Traditional Hybrid Schemes", RFC 9794,
+              DOI 10.17487/RFC9794, June 2025,
+              <https://www.rfc-editor.org/rfc/rfc9794>.
 
 Acknowledgments
 
