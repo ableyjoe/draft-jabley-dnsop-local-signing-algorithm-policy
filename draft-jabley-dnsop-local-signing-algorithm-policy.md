@@ -33,6 +33,13 @@ author:
 normative:
 
 informative:
+  SAC137:
+    title: "Preparing DNSSEC for Post-Quantum Cryptography"
+    author:
+      org: ICANN Security and Stability Advisory Committee
+    date: 2026-12-11
+    refcontent: SSAC Report SAC137
+    target: https://itp.cdn.icann.org/en/files/publications/sac-137-11-12-2026-en.pdf
   FIPS204:
     title: "Module-Lattice-Based Digital Signature Standard"
     author:
@@ -137,6 +144,18 @@ is what lets such a validator benefit from them. The overall
 transition, and the place of this policy within it, are described
 in {{I-D.jabley-dnsop-pq-dnssec-transition}}.
 
+{{SAC137}} (Action 2) asks the IETF to specify how validators'
+algorithm preferences should interact with the incremental deployment
+of post-quantum algorithms, so that a validator with a post-quantum
+chain of trust need not accept a traditional algorithm. This document
+describes such a policy as local policy rather than as a change to
+{{RFC6840}}. It is too early to know which post-quantum algorithms
+will succeed, or whether zones will eventually be signed with one
+algorithm or several, and so too early for a general rule about
+algorithm downgrade. The policy is an interim measure, intended to
+provide the operational experience on which such a rule could later
+be based.
+
 
 # Conventions and Definitions
 
@@ -157,11 +176,16 @@ RSA/SHA-256 {{?RFC5702}}. A post-quantum or traditional signature is
 one made with an algorithm of that kind.
 
 Reference Algorithm Set:
-: For a zone with a DS RRset in its parent, the set of algorithms that
-  appear in that authenticated DS RRset. For a zone with no DS RRset,
-  such as the root zone, the set of algorithms of the trust anchors
-  that the validator has configured for that zone. The same term is
-  used in {{I-D.jabley-dnsop-selective-rrsig}}.
+: For a zone with a DS RRset in its parent, the set of algorithms
+  that appear in that DS RRset (for a validator, the authenticated
+  DS RRset). For a zone with no DS RRset, such as the root zone, the
+  set of algorithms of the trust anchors for that zone: for a
+  validator, those it has configured; for an authoritative server,
+  which cannot know what each validator has configured, those
+  published for the zone by its operator. The two coincide except
+  while the algorithms of a zone's trust anchors are being changed.
+  The same definition is used in
+  {{I-D.jabley-dnsop-selective-rrsig}}.
 
 Stream transport:
 : DNS over TCP {{?RFC7766}}, DNS over TLS {{?RFC7858}}, DNS over HTTPS
@@ -230,8 +254,11 @@ Signatures made using post-quantum algorithms can be large, and an
 authoritative server might omit them from responses sent over UDP
 {{I-D.jabley-dnsop-selective-rrsig}}. A validator implementing the
 policy described in {{local_policy}} obtains them over a stream
-transport, as described in that document, before concluding that an
-RRset is Bogus.
+transport, encrypted where available {{?RFC9539}}, as described in
+that document, before concluding that an RRset is Bogus. Protection
+against downgrade is for validators that choose it, and those
+validators use stream transports; UDP is best-effort support for
+validators that do not.
 
 # Signals to Clients of Resolvers {#signal}
 
@@ -256,6 +283,14 @@ guidance in {{Sections 5.4 and 5.11 of RFC6840}}, and would not have
 failed validation without that policy. The policy described in
 {{local_policy}} is one example of such a policy; this Extended DNS
 Error is not specific to it.
+
+This Extended DNS Error differs from "DNSSEC Bogus" (6), which
+reports a validation failure under the usual rules and gives the
+client no reason to expect a different result from another resolver,
+and from "Unable to conform to policy" (28), which a DNS client proxy
+returns when it cannot meet transport requirements requested by its
+client {{?I-D.homburg-dnsop-codcp}}. A resolver uses this code only
+when a validation failure is caused by its own local policy.
 
 A human-readable explanation of the specific policy in force can be
 included in the EXTRA-TEXT field, as described in
@@ -334,9 +369,9 @@ Reference:
 {:numbered="false"}
 
 Claude Code (Anthropic) was used in preparing this document: to
-explore ideas, to research prior work, to check statements about
-other documents and IANA registries, to check the document for
-internal consistency, to rearrange text for clarity, and to draft
-and edit text as directed by the author. Lumo Code was used for a
-further review before submission. The author reviewed the final text
-and is responsible for its content.
+explore ideas, to research prior work, to check statements about other
+documents and IANA registries, to check the document for internal
+consistency, to rearrange text for clarity, and to draft and edit text
+as directed by the author. Lumo (Lumo Max 2.0) was used for an
+independent review of the document before submission. The author
+reviewed the final text and is responsible for its content.
