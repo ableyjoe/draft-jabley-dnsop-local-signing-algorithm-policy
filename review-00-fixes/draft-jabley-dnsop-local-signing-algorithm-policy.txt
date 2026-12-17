@@ -4,8 +4,8 @@
 
 Domain Name System Operations                                   J. Abley
 Internet-Draft                                                Cloudflare
-Intended status: Informational                          16 December 2026
-Expires: 19 June 2027
+Intended status: Informational                          17 December 2026
+Expires: 20 June 2027
 
 
 Supporting Quantum-Safe Algorithms in DNSSEC with Local Resolver Policy
@@ -59,7 +59,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 19 June 2027.
+   This Internet-Draft will expire on 20 June 2027.
 
 Copyright Notice
 
@@ -263,7 +263,9 @@ Table of Contents
    over UDP in order to limit response size, or a response might be
    truncated.  A validator implementing the policy described in
    Section 4 that receives a response over UDP that lacks an expected
-   quantum-safe signature can retry the query over TCP before concluding
+   quantum-safe signature can retry the query over a stream transport,
+   such as TCP [RFC7766], DNS over TLS (DoT) [RFC7858], DNS over HTTPS
+   (DoH) [RFC8484] or DNS over QUIC (DoQ) [RFC9250], before concluding
    that the RRset is Bogus.
 
 5.  Signals to Clients of Resolvers
@@ -444,6 +446,25 @@ Table of Contents
               "DNSSEC Key Rollover Timing Considerations", RFC 7583,
               DOI 10.17487/RFC7583, October 2015,
               <https://www.rfc-editor.org/rfc/rfc7583>.
+
+   [RFC7766]  Dickinson, J., Dickinson, S., Bellis, R., Mankin, A., and
+              D. Wessels, "DNS Transport over TCP - Implementation
+              Requirements", RFC 7766, DOI 10.17487/RFC7766, March 2016,
+              <https://www.rfc-editor.org/rfc/rfc7766>.
+
+   [RFC7858]  Hu, Z., Zhu, L., Heidemann, J., Mankin, A., Wessels, D.,
+              and P. Hoffman, "Specification for DNS over Transport
+              Layer Security (TLS)", RFC 7858, DOI 10.17487/RFC7858, May
+              2016, <https://www.rfc-editor.org/rfc/rfc7858>.
+
+   [RFC8484]  Hoffman, P. and P. McManus, "DNS Queries over HTTPS
+              (DoH)", RFC 8484, DOI 10.17487/RFC8484, October 2018,
+              <https://www.rfc-editor.org/rfc/rfc8484>.
+
+   [RFC9250]  Huitema, C., Dickinson, S., and A. Mankin, "DNS over
+              Dedicated QUIC Connections", RFC 9250,
+              DOI 10.17487/RFC9250, May 2022,
+              <https://www.rfc-editor.org/rfc/rfc9250>.
 
 Acknowledgments
 
