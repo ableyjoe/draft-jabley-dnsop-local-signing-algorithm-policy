@@ -161,12 +161,12 @@ Table of Contents
 
    This document uses the terms "post-quantum algorithm" and
    "traditional algorithm" as defined in Section 2 of [RFC9794].
-   Examples of post-quantum algorithms in DNSSEC are ML-DSA-44
-   [I-D.westerbaan-dnssec-mldsa], based on [FIPS204], and SLH-DSA-MTL
-   [I-D.fregly-dnsop-slh-dsa-mtl-dnssec].  Examples of traditional
-   algorithms are ECDSA Curve P-256 with SHA-256 [RFC6605] and RSA/
-   SHA-256 [RFC5702].  A post-quantum or traditional signature is one
-   made with an algorithm of that kind.
+   Examples of post-quantum algorithms in DNSSEC are ML-DSA-44,
+   algorithm 18 [I-D.westerbaan-dnssec-mldsa], based on [FIPS204], and
+   MTL-ML-DSA-44, algorithm 19 [I-D.kaizer-dnsop-ml-dsa-mtl-dnssec].
+   Examples of traditional algorithms are ECDSA Curve P-256 with SHA-256
+   [RFC6605] and RSA/SHA-256 [RFC5702].  A post-quantum or traditional
+   signature is one made with an algorithm of that kind.
 
 3.  A Local Policy for Post-Quantum Validation
 
@@ -366,14 +366,6 @@ Table of Contents
               FIPS PUB 204, August 2024,
               <https://doi.org/10.6028/NIST.FIPS.204>.
 
-   [I-D.fregly-dnsop-slh-dsa-mtl-dnssec]
-              Fregly, A., Harvey, J., Kaliski, B., and D. Wessels,
-              "Stateless Hash-Based Signatures in Merkle Tree Ladder
-              Mode (SLH-DSA-MTL) for DNSSEC", Work in Progress,
-              Internet-Draft, draft-fregly-dnsop-slh-dsa-mtl-dnssec-06,
-              30 March 2026, <https://datatracker.ietf.org/doc/html/
-              draft-fregly-dnsop-slh-dsa-mtl-dnssec-06>.
-
    [I-D.ietf-dnsop-filtering-transparency]
               Nottingham, M. and D. Adrian, "DNS Filtering
               Transparency", Work in Progress, Internet-Draft, draft-
@@ -402,6 +394,14 @@ Table of Contents
               Draft, draft-jabley-dnsop-selective-rrsig-00, 2026,
               <https://datatracker.ietf.org/doc/html/draft-jabley-dnsop-
               selective-rrsig-00>.
+
+   [I-D.kaizer-dnsop-ml-dsa-mtl-dnssec]
+              Kaizer, A., Harvey, J., Kaliski, B., and S. Sheth,
+              "Module-Lattice-Based Signatures with Merkle Tree Ladders
+              (MTL-ML-DSA) for DNSSEC", Work in Progress, Internet-
+              Draft, draft-kaizer-dnsop-ml-dsa-mtl-dnssec-07, 16
+              December 2026, <https://datatracker.ietf.org/doc/html/
+              draft-kaizer-dnsop-ml-dsa-mtl-dnssec-07>.
 
    [I-D.westerbaan-dnssec-mldsa]
               Westerbaan, B. and S. Schmieg, "Module-Lattice Digital
