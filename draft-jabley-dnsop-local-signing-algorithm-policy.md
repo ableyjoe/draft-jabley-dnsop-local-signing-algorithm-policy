@@ -1,6 +1,6 @@
 ---
-title: "Supporting Quantum-Safe Algorithms in DNSSEC with Local Resolver Policy"
-abbrev: "Quantum-Safe Local Resolver Policy"
+title: "Supporting Post-Quantum Algorithms in DNSSEC with Local Resolver Policy"
+abbrev: "Post-Quantum Local Resolver Policy"
 category: info
 
 docname: draft-jabley-dnsop-local-signing-algorithm-policy-latest
@@ -68,7 +68,7 @@ all algorithms as equal when it comes to validation, such that a
 single valid signature is considered sufficient proof of authenticity,
 and data are only to be judged to be inauthentic if all available
 signatures are found to be invalid. However, a resolver might have
-a different local policy, e.g. in its handling of quantum-safe
+a different local policy, e.g. in its handling of post-quantum
 signatures.  This document discusses such local policy and defines
 an Extended DNS Error that a resolver can use to indicate to a
 client that a response failed validation because of it.
@@ -108,18 +108,9 @@ follows:
 >    This document specifies that a resolver &#83;HOULD accept any valid RRSIG
 >    as sufficient, and only determine that an RRset is Bogus if all
 >    RRSIGs fail validation.
->
->    If a resolver adopts a more restrictive policy, there's a danger that
->    properly signed data might unnecessarily fail validation due to cache
->    timing issues.  Furthermore, certain zone management techniques, like
->    the Double Signature Zone Signing Key Rollover method described in
->    Section 4.2.1.2 of {{?RFC6781}}, will not work reliably.  Such a
->    resolver is also vulnerable to malicious insertion of gibberish
->    signatures.
 
-The Double-Signature Zone Signing Key Rollover method is in fact
-described in {{Section 4.1.1.2 of ?RFC6781}}; the section number in
-the quoted text appears to be an error.
+The same section goes on to describe the costs of a more restrictive
+policy, which are discussed in {{security}}.
 
 {{Section 5.11 of !RFC6840}} makes a similar point about algorithms
 signalled in a zone's DS RRset:
@@ -130,9 +121,21 @@ signalled in a zone's DS RRset:
 >   that all algorithms signaled in the DNSKEY RRset work.
 
 This document describes one such "more restrictive policy" relating
-to the introduction of quantum-safe algorithms in DNSSEC, and
+to the introduction of post-quantum algorithms in DNSSEC, and
 defines a signal that can be used to inform a relying party that
 validation failed because of such a policy.
+
+Zones that adopt post-quantum algorithms will be signed with both
+post-quantum and traditional algorithms for an extended period,
+since few validators support the former and a validator that
+supports none of the algorithms in a zone's DS RRset treats the zone
+as unsigned ({{Section 5.2 of !RFC4035}}). While a zone is signed
+with both, a validator following {{Section 5.11 of RFC6840}} gains
+no protection from the post-quantum signatures, since a valid
+traditional signature is sufficient. The policy described here
+is what lets such a validator benefit from them. The overall
+transition, and the place of this policy within it, are described
+in {{I-D.jabley-dnsop-pq-dnssec-transition}}.
 
 
 # Conventions and Definitions
@@ -143,57 +146,31 @@ This document specifies no requirements of its own. Capitalised key
 words that appear in text quoted from other documents have the
 meanings given to them in those documents.
 
-This document applies the phrase "quantum-safe" to cryptographic
-algorithms and signatures made by those algorithms in the loose
-sense of offering acceptable protection against cryptanalytic attack
-by a quantum computer. This usage is consistent with general,
-contemporary discussion of so-called post-quantum cryptography.
+This document uses the terms "post-quantum algorithm" and
+"traditional algorithm" as defined in {{Section 2 of !RFC9794}}.
+Examples of post-quantum algorithms in DNSSEC are ML-DSA-44,
+algorithm 18 {{?I-D.westerbaan-dnssec-mldsa}}, based on {{FIPS204}},
+and MTL-ML-DSA-44, algorithm 19 {{?I-D.kaizer-dnsop-ml-dsa-mtl-dnssec}}. Examples of
+traditional algorithms are ECDSA Curve P-256 with SHA-256
+{{?RFC6605}} and RSA/SHA-256 {{?RFC5702}}. A post-quantum or
+traditional signature is one made with an algorithm of that kind.
 
-This document uses the phrase "quantum-unsafe" to mean something
-that is not quantum-safe.
 
+# A Local Policy for Post-Quantum Validation {#local_policy}
 
-# Deployment of Quantum-Safe Algorithms in DNSSEC {#deployment}
-
-Certain cryptographic algorithms have been identified as being too
-weak to withstand cryptanalytic attack by a quantum computer.
-Examples of such algorithms used in DNSSEC are ECDSA Curve P-256
-with SHA-256 {{?RFC6605}} and RSA/SHA-256 {{?RFC5702}}. In this
-document we refer to such algorithms as quantum-unsafe. Examples of
-algorithms considered quantum-safe include ML-DSA-44
-{{?I-D.westerbaan-dnssec-mldsa}}, based on {{FIPS204}}, and
-SLH-DSA-MTL {{?I-D.fregly-dnsop-slh-dsa-mtl-dnssec}}.
-
-Few validators support quantum-safe algorithms, and a validator that
-supports none of the algorithms in a zone's DS RRset treats the zone
-as unsigned ({{Section 5.2 of !RFC4035}}, {{Section 5.2 of !RFC6840}}).
-Zones that adopt quantum-safe algorithms will therefore be signed
-with both kinds of algorithm for an extended period. A plan for that
-transition, and the place of the policy described here within it, is
-described in {{I-D.jabley-dnsop-pq-dnssec-transition}}.
-
-The classification of algorithms as quantum-safe or quantum-unsafe
-imagines a future in which the ability to validate a signature made
-by a quantum-unsafe algorithm no longer provides sufficient confidence
-that the signed data are authentic. However, a signature over the same
-data by a quantum-safe algorithm would provide that confidence, to
-a validator that is equipped to use it.
-
-# A Local Policy for Quantum-Safe Validation {#local_policy}
-
-A validator that supports one or more quantum-safe algorithms might
+A validator that supports one or more post-quantum algorithms might
 implement the following local policy.
 
 For a zone whose authenticated DS RRset, or whose configured trust
-anchor, includes a quantum-safe algorithm that the validator supports, a signature made using a quantum-unsafe algorithm
+anchor, includes a post-quantum algorithm that the validator supports, a signature made using a traditional algorithm
 is not considered sufficient to authenticate any RRset in that zone.
 Such an RRset is authenticated only by a valid signature made using a
-supported quantum-safe algorithm that is present in the DS RRset; if
+supported post-quantum algorithm that is present in the DS RRset; if
 no such signature validates, the RRset is treated as Bogus, regardless
-of the validity of any signature made using a quantum-unsafe algorithm.
+of the validity of any signature made using a traditional algorithm.
 
 For a zone whose authenticated DS RRset includes no supported
-quantum-safe algorithm, validation proceeds as specified in
+post-quantum algorithm, validation proceeds as specified in
 {{!RFC4035}} and {{!RFC6840}}.
 
 This policy departs from the guidance in {{Sections 5.4 and 5.11 of RFC6840}}
@@ -201,38 +178,40 @@ quoted in {{intro}}.
 
 ## Why the Policy is Keyed on the DS RRset {#downgrade}
 
-A simpler policy might ignore signatures made using quantum-unsafe
-algorithms whenever signatures made using quantum-safe algorithms
+A simpler policy might ignore signatures made using traditional
+algorithms whenever signatures made using post-quantum algorithms
 are present in a response. Such a policy provides no protection
 against the attack it is intended to address: an attacker able to
-forge quantum-unsafe signatures could simply remove the quantum-safe
-signatures from the response, leaving a forged quantum-unsafe signature
+forge traditional signatures could simply remove the post-quantum
+signatures from the response, leaving a forged traditional signature
 that the validator would accept. This downgrade attack is also
 described in {{Section 7.2 of ?I-D.westerbaan-dnssec-mldsa}}.
 
 Keying the policy on the algorithms signalled in the authenticated
-DS RRset means that the absence of a quantum-safe signature is
+DS RRset means that the absence of a post-quantum signature is
 detected, rather than silently tolerated.
 
 ## Dependency on the Chain of Trust {#chain}
 
-The DS RRset that signals the use of a quantum-safe algorithm in a
+The DS RRset that signals the use of a post-quantum algorithm in a
 zone is itself signed by the parent zone. If the parent zone is
-signed only with quantum-unsafe algorithms, an attacker able to forge
+signed only with traditional algorithms, an attacker able to forge
 those signatures can also forge a DS RRset for the child zone that
-omits the quantum-safe algorithm, and the downgrade attack described
+omits the post-quantum algorithm, and the downgrade attack described
 in {{downgrade}} becomes possible again one level up.
 
 The policy described in {{local_policy}} therefore provides protection
 against a quantum-capable attacker only for zones where every DS
 RRset in the chain of trust, from the trust anchor down, is itself
-protected by a quantum-safe signature that the policy requires. For
-other zones it adds the failure modes described in
-{{Section 5.4 of RFC6840}} without a corresponding gain in security.
+protected by a post-quantum signature that the policy requires. For
+other zones it adds the costs described in {{security}} without a
+corresponding gain in security. The consequences for the order in
+which zones adopt post-quantum algorithms are discussed in
+{{I-D.jabley-dnsop-pq-dnssec-transition}}.
 
-## Responses Without Quantum-Safe Signatures {#omitted}
+## Responses Without Post-Quantum Signatures {#omitted}
 
-Signatures made using quantum-safe algorithms can be large, and an
+Signatures made using post-quantum algorithms can be large, and an
 authoritative server might omit them from responses sent over UDP
 {{I-D.jabley-dnsop-selective-rrsig}}. A validator implementing the
 policy described in {{local_policy}} obtains them over a stream
@@ -244,8 +223,8 @@ RRset is Bogus.
 The local policy described in {{local_policy}} would have the effect
 of turning some DNS responses that might otherwise have been returned
 to a client into SERVFAIL responses: in particular, when validation of
-a quantum-unsafe signature over some RRset succeeded while validation
-of a quantum-safe signature over the same RRset did not. This applies
+a traditional signature over some RRset succeeded while validation
+of a post-quantum signature over the same RRset did not. This applies
 to negative responses {{?RFC2308}} whose NSEC or NSEC3 RRsets fail
 validation under the policy, as well as to positive responses.
 
@@ -277,16 +256,12 @@ specified for use with the "Blocked", "Filtered", "Censored" and
 a filtering decision.
 
 
-# Security Considerations
-
-This document provides an example of local policy relating to DNSSEC
-validation that could be employed by the operator of a security-aware
-resolver to address weaknesses in quantum-unsafe signing algorithms.
+# Security Considerations {#security}
 
 The protection the policy offers depends on how it is keyed and on
 the chain of trust above the zone concerned, as described in
 {{downgrade}} and {{chain}}. A policy that is triggered only by the
-presence of quantum-safe signatures in a response offers no protection
+presence of post-quantum signatures in a response offers no protection
 against a quantum-capable attacker.
 
 {{Section 5.4 of RFC6840}} lists the costs of a validation policy
@@ -294,16 +269,16 @@ that is more restrictive than accepting any valid signature. They
 apply here:
 
 * A validator applying this policy is vulnerable to the insertion of
-  invalid quantum-safe signatures by an attacker able to modify
+  invalid post-quantum signatures by an attacker able to modify
   responses, which can cause authentic data to be treated as Bogus.
   An attacker in that position can generally deny service in other
   ways, but the policy adds one more.
 
 * Cache timing issues can cause properly signed data to fail
-  validation, for example when a quantum-safe algorithm is added to
+  validation, for example when a post-quantum algorithm is added to
   or removed from a zone and cached DS, DNSKEY and RRSIG RRsets of
   different ages are combined during validation. Zone operators
-  introducing quantum-safe algorithms need to follow the timing
+  introducing post-quantum algorithms need to follow the timing
   considerations for algorithm rollovers in {{?RFC6781}} and
   {{?RFC7583}}.
 
