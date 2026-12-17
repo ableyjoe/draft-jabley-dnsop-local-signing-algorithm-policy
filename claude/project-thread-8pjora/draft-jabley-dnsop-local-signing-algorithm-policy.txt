@@ -1,0 +1,442 @@
+
+
+
+
+Domain Name System Operations                                   J. Abley
+Internet-Draft                                                Cloudflare
+Intended status: Informational                          17 December 2026
+Expires: 20 June 2027
+
+
+Supporting Quantum-Safe Algorithms in DNSSEC with Local Resolver Policy
+        draft-jabley-dnsop-local-signing-algorithm-policy-latest
+
+Abstract
+
+   Security-aware resolvers validate signatures, where available, in
+   order to protect their clients from inauthentic data.  DNSSEC treats
+   all algorithms as equal when it comes to validation, such that a
+   single valid signature is considered sufficient proof of
+   authenticity, and data are only to be judged to be inauthentic if all
+   available signatures are found to be invalid.  However, a resolver
+   might have a different local policy, e.g. in its handling of quantum-
+   safe signatures.  This document discusses such local policy and
+   defines an Extended DNS Error that a resolver can use to indicate to
+   a client that a response failed validation because of it.
+
+About This Document
+
+   This note is to be removed before publishing as an RFC.
+
+   The latest revision of this draft can be found at
+   https://ableyjoe.github.io/draft-jabley-dnsop-local-signing-
+   algorithm-policy/draft-jabley-dnsop-local-signing-algorithm-
+   policy.html.  Status information for this document may be found at
+   https://datatracker.ietf.org/doc/draft-jabley-dnsop-local-signing-
+   algorithm-policy/.
+
+   Discussion of this document takes place on the Domain Name System
+   Operations Working Group mailing list (mailto:dnsop@ietf.org), which
+   is archived at https://mailarchive.ietf.org/arch/browse/dnsop/.
+   Subscribe at https://www.ietf.org/mailman/listinfo/dnsop/.
+
+   Source for this draft and an issue tracker can be found at
+   https://github.com/ableyjoe/draft-jabley-dnsop-local-signing-
+   algorithm-policy.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 20 June 2027.
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction
+   2.  Conventions and Definitions
+   3.  A Local Policy for Quantum-Safe Validation
+     3.1.  Why the Policy is Keyed on the DS RRset
+     3.2.  Dependency on the Chain of Trust
+     3.3.  Responses Without Quantum-Safe Signatures
+   4.  Signals to Clients of Resolvers
+     4.1.  Extended DNS Error: DNSSEC Bogus (Local Policy)
+   5.  Security Considerations
+   6.  IANA Considerations
+   7.  References
+     7.1.  Normative References
+     7.2.  Informative References
+   Acknowledgments
+   Author's Address
+
+1.  Introduction
+
+   DNS Security Extensions (DNSSEC) are specified in [RFC9364].
+
+   DNSSEC provides a mechanism to attach cryptographic signatures to a
+   subject RRset.  Signatures are encoded in a DNS message alongside the
+   subject RRset as one or more RRSIG RRs with the same owner name and
+   class, whose Type Covered field matches the type of the subject RRset
+   (Section 3 of [RFC4034]).  Different RRSIG RRs covering the same
+   RRset might correspond to different signing keys and different
+   signing algorithms.
+
+   In Section 5.3.3 of [RFC4035] the process for determining the
+   authenticity of an RRset with more than one associated signature
+   (RRSIG) is considered.  The specification [RFC4035] defers the matter
+   of whether every RRSIG needs to be checked individually to local
+   policy:
+
+      If other RRSIG RRs also cover this RRset, the local resolver
+      security policy determines whether the resolver also has to test
+      these RRSIG RRs and how to resolve conflicts if these RRSIG RRs
+      lead to differing results.
+
+   This guidance is further clarified in Section 5.4 of [RFC6840] as
+   follows:
+
+      This document specifies that a resolver SHOULD accept any valid
+      RRSIG as sufficient, and only determine that an RRset is Bogus if
+      all RRSIGs fail validation.
+
+   The same section goes on to describe the costs of a more restrictive
+   policy, which are discussed in Section 5.
+
+   Section 5.11 of [RFC6840] makes a similar point about algorithms
+   signalled in a zone's DS RRset:
+
+      Validators SHOULD accept any single valid path.  They SHOULD NOT
+      insist that all algorithms signaled in the DS RRset work, and they
+      MUST NOT insist that all algorithms signaled in the DNSKEY RRset
+      work.
+
+   This document describes one such "more restrictive policy" relating
+   to the introduction of quantum-safe algorithms in DNSSEC, and defines
+   a signal that can be used to inform a relying party that validation
+   failed because of such a policy.
+
+   Zones that adopt quantum-safe algorithms will be signed with both
+   quantum-safe and quantum-unsafe algorithms for an extended period,
+   since few validators support the former and a validator that supports
+   none of the algorithms in a zone's DS RRset treats the zone as
+   unsigned (Section 5.2 of [RFC4035]).  While a zone is signed with
+   both, a validator following Section 5.11 of [RFC6840] gains no
+   protection from the quantum-safe signatures, since a valid quantum-
+   unsafe signature is sufficient.  The policy described here is what
+   lets such a validator benefit from them.  The overall transition, and
+   the place of this policy within it, are described in
+   [I-D.jabley-dnsop-pq-dnssec-transition].
+
+2.  Conventions and Definitions
+
+   This document uses DNS terminology as described in [RFC9499].
+
+   This document specifies no requirements of its own.  Capitalised key
+   words that appear in text quoted from other documents have the
+   meanings given to them in those documents.
+
+   Quantum-safe:  Describes a cryptographic algorithm, or a signature
+      made with one, that is believed to offer acceptable protection
+      against cryptanalytic attack by a quantum computer, in the loose
+      sense used in contemporary discussion of post-quantum
+      cryptography.  Examples in DNSSEC include ML-DSA-44
+      [I-D.westerbaan-dnssec-mldsa], based on [FIPS204], and SLH-DSA-MTL
+      [I-D.fregly-dnsop-slh-dsa-mtl-dnssec].
+
+   Quantum-unsafe:  Not quantum-safe.  Examples in DNSSEC include ECDSA
+      Curve P-256 with SHA-256 [RFC6605] and RSA/SHA-256 [RFC5702].
+
+3.  A Local Policy for Quantum-Safe Validation
+
+   A validator that supports one or more quantum-safe algorithms might
+   implement the following local policy.
+
+   For a zone whose authenticated DS RRset, or whose configured trust
+   anchor, includes a quantum-safe algorithm that the validator
+   supports, a signature made using a quantum-unsafe algorithm is not
+   considered sufficient to authenticate any RRset in that zone.  Such
+   an RRset is authenticated only by a valid signature made using a
+   supported quantum-safe algorithm that is present in the DS RRset; if
+   no such signature validates, the RRset is treated as Bogus,
+   regardless of the validity of any signature made using a quantum-
+   unsafe algorithm.
+
+   For a zone whose authenticated DS RRset includes no supported
+   quantum-safe algorithm, validation proceeds as specified in [RFC4035]
+   and [RFC6840].
+
+   This policy departs from the guidance in Sections 5.4 and 5.11 of
+   [RFC6840] quoted in Section 1.
+
+3.1.  Why the Policy is Keyed on the DS RRset
+
+   A simpler policy might ignore signatures made using quantum-unsafe
+   algorithms whenever signatures made using quantum-safe algorithms are
+   present in a response.  Such a policy provides no protection against
+   the attack it is intended to address: an attacker able to forge
+   quantum-unsafe signatures could simply remove the quantum-safe
+   signatures from the response, leaving a forged quantum-unsafe
+   signature that the validator would accept.  This downgrade attack is
+   also described in Section 7.2 of [I-D.westerbaan-dnssec-mldsa].
+
+   Keying the policy on the algorithms signalled in the authenticated DS
+   RRset means that the absence of a quantum-safe signature is detected,
+   rather than silently tolerated.
+
+3.2.  Dependency on the Chain of Trust
+
+   The DS RRset that signals the use of a quantum-safe algorithm in a
+   zone is itself signed by the parent zone.  If the parent zone is
+   signed only with quantum-unsafe algorithms, an attacker able to forge
+   those signatures can also forge a DS RRset for the child zone that
+   omits the quantum-safe algorithm, and the downgrade attack described
+   in Section 3.1 becomes possible again one level up.
+
+   The policy described in Section 3 therefore provides protection
+   against a quantum-capable attacker only for zones where every DS
+   RRset in the chain of trust, from the trust anchor down, is itself
+   protected by a quantum-safe signature that the policy requires.  For
+   other zones it adds the costs described in Section 5 without a
+   corresponding gain in security.  The consequences for the order in
+   which zones adopt quantum-safe algorithms are discussed in
+   [I-D.jabley-dnsop-pq-dnssec-transition].
+
+3.3.  Responses Without Quantum-Safe Signatures
+
+   Signatures made using quantum-safe algorithms can be large, and an
+   authoritative server might omit them from responses sent over UDP
+   [I-D.jabley-dnsop-selective-rrsig].  A validator implementing the
+   policy described in Section 3 obtains them over a stream transport,
+   as described in that document, before concluding that an RRset is
+   Bogus.
+
+4.  Signals to Clients of Resolvers
+
+   The local policy described in Section 3 would have the effect of
+   turning some DNS responses that might otherwise have been returned to
+   a client into SERVFAIL responses: in particular, when validation of a
+   quantum-unsafe signature over some RRset succeeded while validation
+   of a quantum-safe signature over the same RRset did not.  This
+   applies to negative responses [RFC2308] whose NSEC or NSEC3 RRsets
+   fail validation under the policy, as well as to positive responses.
+
+   A resolver that returns a SERVFAIL response for this reason can
+   include the Extended DNS Error (EDE) [RFC8914] "DNSSEC Bogus (Local
+   Policy)", defined in Section 4.1, to distinguish the failure from one
+   that would have occurred without the policy.
+
+4.1.  Extended DNS Error: DNSSEC Bogus (Local Policy)
+
+   A resolver can return this Extended DNS Error when a response fails
+   validation under a local policy that is more restrictive than the
+   guidance in Sections 5.4 and 5.11 of [RFC6840], and would not have
+   failed validation without that policy.  The policy described in
+   Section 3 is one example of such a policy; this Extended DNS Error is
+   not specific to it.
+
+   A human-readable explanation of the specific policy in force can be
+   included in the EXTRA-TEXT field, as described in Section 2 of
+   [RFC8914].
+
+   The structured EXTRA-TEXT format described in
+   [I-D.ietf-dnsop-structured-dns-error], and the references to
+   filtering databases built on it in
+   [I-D.ietf-dnsop-filtering-transparency], are not used here.  Those
+   mechanisms apply to responses that have been filtered and are
+   specified for use with the "Blocked", "Filtered", "Censored" and
+   "Blocked by Upstream DNS Server" errors; a validation failure is not
+   a filtering decision.
+
+5.  Security Considerations
+
+   The protection the policy offers depends on how it is keyed and on
+   the chain of trust above the zone concerned, as described in
+   Section 3.1 and Section 3.2.  A policy that is triggered only by the
+   presence of quantum-safe signatures in a response offers no
+   protection against a quantum-capable attacker.
+
+   Section 5.4 of [RFC6840] lists the costs of a validation policy that
+   is more restrictive than accepting any valid signature.  They apply
+   here:
+
+   *  A validator applying this policy is vulnerable to the insertion of
+      invalid quantum-safe signatures by an attacker able to modify
+      responses, which can cause authentic data to be treated as Bogus.
+      An attacker in that position can generally deny service in other
+      ways, but the policy adds one more.
+
+   *  Cache timing issues can cause properly signed data to fail
+      validation, for example when a quantum-safe algorithm is added to
+      or removed from a zone and cached DS, DNSKEY and RRSIG RRsets of
+      different ages are combined during validation.  Zone operators
+      introducing quantum-safe algorithms need to follow the timing
+      considerations for algorithm rollovers in [RFC6781] and [RFC7583].
+
+   Local policy is often no friend of interoperability.  In this case
+   the parties affected by local policy decisions might well have made
+   an informed decision to use a resolver with known local policy, in
+   which case resulting differences in validation behaviour will
+   presumably be well-aligned with the relying parties.  However,
+   particular resolvers are also commonly assigned to devices without an
+   informed decision-making process with an end user, in which case
+   differences in behaviour might be surprising.
+
+   The Extended DNS Error described in Section 4 provides a mechanism
+   for a resolver operator to communicate the existence of local policy
+   to a client such that the reason for the different behaviour can be
+   better understood.  Like other Extended DNS Errors, it is not
+   authenticated and can be forged by an attacker able to modify
+   responses (Section 6 of [RFC8914]).
+
+6.  IANA Considerations
+
+   IANA is requested to register the following entry in the "Extended
+   DNS Error Codes" registry [RFC8914], in the First Come First Served
+   range:
+
+   INFO-CODE:  TBD1
+
+   Purpose:  DNSSEC Bogus (Local Policy)
+
+   Reference:  Section 4.1 of this document
+
+7.  References
+
+7.1.  Normative References
+
+   [RFC4034]  Arends, R., Austein, R., Larson, M., Massey, D., and S.
+              Rose, "Resource Records for the DNS Security Extensions",
+              RFC 4034, DOI 10.17487/RFC4034, March 2005,
+              <https://www.rfc-editor.org/rfc/rfc4034>.
+
+   [RFC4035]  Arends, R., Austein, R., Larson, M., Massey, D., and S.
+              Rose, "Protocol Modifications for the DNS Security
+              Extensions", RFC 4035, DOI 10.17487/RFC4035, March 2005,
+              <https://www.rfc-editor.org/rfc/rfc4035>.
+
+   [RFC6840]  Weiler, S., Ed. and D. Blacka, Ed., "Clarifications and
+              Implementation Notes for DNS Security (DNSSEC)", RFC 6840,
+              DOI 10.17487/RFC6840, February 2013,
+              <https://www.rfc-editor.org/rfc/rfc6840>.
+
+   [RFC8914]  Kumari, W., Hunt, E., Arends, R., Hardaker, W., and D.
+              Lawrence, "Extended DNS Errors", RFC 8914,
+              DOI 10.17487/RFC8914, October 2020,
+              <https://www.rfc-editor.org/rfc/rfc8914>.
+
+   [RFC9364]  Hoffman, P., "DNS Security Extensions (DNSSEC)", BCP 237,
+              RFC 9364, DOI 10.17487/RFC9364, February 2023,
+              <https://www.rfc-editor.org/rfc/rfc9364>.
+
+   [RFC9499]  Hoffman, P. and K. Fujiwara, "DNS Terminology", BCP 219,
+              RFC 9499, DOI 10.17487/RFC9499, March 2024,
+              <https://www.rfc-editor.org/rfc/rfc9499>.
+
+7.2.  Informative References
+
+   [FIPS204]  National Institute of Standards and Technology (NIST),
+              "Module-Lattice-Based Digital Signature Standard",
+              FIPS PUB 204, August 2024,
+              <https://doi.org/10.6028/NIST.FIPS.204>.
+
+   [I-D.fregly-dnsop-slh-dsa-mtl-dnssec]
+              Fregly, A., Harvey, J., Kaliski, B., and D. Wessels,
+              "Stateless Hash-Based Signatures in Merkle Tree Ladder
+              Mode (SLH-DSA-MTL) for DNSSEC", Work in Progress,
+              Internet-Draft, draft-fregly-dnsop-slh-dsa-mtl-dnssec-06,
+              30 March 2026, <https://datatracker.ietf.org/doc/html/
+              draft-fregly-dnsop-slh-dsa-mtl-dnssec-06>.
+
+   [I-D.ietf-dnsop-filtering-transparency]
+              Nottingham, M. and D. Adrian, "DNS Filtering
+              Transparency", Work in Progress, Internet-Draft, draft-
+              ietf-dnsop-filtering-transparency-00, 1 August 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ietf-dnsop-
+              filtering-transparency-00>.
+
+   [I-D.ietf-dnsop-structured-dns-error]
+              Wing, D., Reddy.K, T., Cook, N., and M. Boucadair,
+              "Structured Error Data for Filtered DNS", Work in
+              Progress, Internet-Draft, draft-ietf-dnsop-structured-dns-
+              error-27, 29 July 2026,
+              <https://datatracker.ietf.org/doc/html/draft-ietf-dnsop-
+              structured-dns-error-27>.
+
+   [I-D.jabley-dnsop-pq-dnssec-transition]
+              Abley, J., "A Transition Plan for Post-Quantum DNSSEC",
+              Work in Progress, Internet-Draft, draft-jabley-dnsop-pq-
+              dnssec-transition-00, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-jabley-dnsop-
+              pq-dnssec-transition-00>.
+
+   [I-D.jabley-dnsop-selective-rrsig]
+              Abley, J., "Selective Inclusion of DNSSEC Signatures in
+              Authoritative Responses", Work in Progress, Internet-
+              Draft, draft-jabley-dnsop-selective-rrsig-00, 2026,
+              <https://datatracker.ietf.org/doc/html/draft-jabley-dnsop-
+              selective-rrsig-00>.
+
+   [I-D.westerbaan-dnssec-mldsa]
+              Westerbaan, B. and S. Schmieg, "Module-Lattice Digital
+              Signature Algorithm for DNSSEC", Work in Progress,
+              Internet-Draft, draft-westerbaan-dnssec-mldsa-04, 11
+              August 2026, <https://datatracker.ietf.org/doc/html/draft-
+              westerbaan-dnssec-mldsa-04>.
+
+   [RFC2308]  Andrews, M., "Negative Caching of DNS Queries (DNS
+              NCACHE)", RFC 2308, DOI 10.17487/RFC2308, March 1998,
+              <https://www.rfc-editor.org/rfc/rfc2308>.
+
+   [RFC5702]  Jansen, J., "Use of SHA-2 Algorithms with RSA in DNSKEY
+              and RRSIG Resource Records for DNSSEC", RFC 5702,
+              DOI 10.17487/RFC5702, October 2009,
+              <https://www.rfc-editor.org/rfc/rfc5702>.
+
+   [RFC6605]  Hoffman, P. and W.C.A. Wijngaards, "Elliptic Curve Digital
+              Signature Algorithm (DSA) for DNSSEC", RFC 6605,
+              DOI 10.17487/RFC6605, April 2012,
+              <https://www.rfc-editor.org/rfc/rfc6605>.
+
+   [RFC6781]  Kolkman, O., Mekking, W., and R. Gieben, "DNSSEC
+              Operational Practices, Version 2", RFC 6781,
+              DOI 10.17487/RFC6781, December 2012,
+              <https://www.rfc-editor.org/rfc/rfc6781>.
+
+   [RFC7583]  Morris, S., Ihren, J., Dickinson, J., and W. Mekking,
+              "DNSSEC Key Rollover Timing Considerations", RFC 7583,
+              DOI 10.17487/RFC7583, October 2015,
+              <https://www.rfc-editor.org/rfc/rfc7583>.
+
+Acknowledgments
+
+   Your name here, etc.
+
+Author's Address
+
+   Joe Abley
+   Cloudflare
+   Email: jabley@cloudflare.com
