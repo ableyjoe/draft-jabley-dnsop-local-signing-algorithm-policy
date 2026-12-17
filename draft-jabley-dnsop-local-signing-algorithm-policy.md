@@ -148,9 +148,9 @@ meanings given to them in those documents.
 
 This document uses the terms "post-quantum algorithm" and
 "traditional algorithm" as defined in {{Section 2 of !RFC9794}}.
-Examples of post-quantum algorithms in DNSSEC are ML-DSA-44
-{{?I-D.westerbaan-dnssec-mldsa}}, based on {{FIPS204}}, and
-SLH-DSA-MTL {{?I-D.fregly-dnsop-slh-dsa-mtl-dnssec}}. Examples of
+Examples of post-quantum algorithms in DNSSEC are ML-DSA-44,
+algorithm 18 {{?I-D.westerbaan-dnssec-mldsa}}, based on {{FIPS204}},
+and MTL-ML-DSA-44, algorithm 19 {{?I-D.kaizer-dnsop-ml-dsa-mtl-dnssec}}. Examples of
 traditional algorithms are ECDSA Curve P-256 with SHA-256
 {{?RFC6605}} and RSA/SHA-256 {{?RFC5702}}. A post-quantum or
 traditional signature is one made with an algorithm of that kind.
