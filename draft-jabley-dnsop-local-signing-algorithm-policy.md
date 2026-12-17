@@ -15,7 +15,7 @@ keyword:
  - dnssec
  - local policy
  - algorithm
- - PQC
+ - post-quantum
 venue:
   group: "Domain Name System Operations"
   type: "Working Group"
@@ -36,11 +36,11 @@ informative:
   FIPS204:
     title: "Module-Lattice-Based Digital Signature Standard"
     author:
-      - org: "National Institute of Standards and Technology (NIST)"
+      org: National Institute of Standards and Technology
     date: 2024-08
     seriesinfo:
-      FIPS: PUB 204
-    target: https://doi.org/10.6028/NIST.FIPS.204
+      FIPS: 204
+      DOI: 10.6028/NIST.FIPS.204
   I-D.jabley-dnsop-pq-dnssec-transition:
     title: "A Transition Plan for Post-Quantum DNSSEC"
     author:
@@ -147,13 +147,26 @@ words that appear in text quoted from other documents have the
 meanings given to them in those documents.
 
 This document uses the terms "post-quantum algorithm" and
-"traditional algorithm" as defined in {{Section 2 of !RFC9794}}.
+"traditional algorithm" as defined in {{Section 2 of ?RFC9794}}.
 Examples of post-quantum algorithms in DNSSEC are ML-DSA-44,
 algorithm 18 {{?I-D.westerbaan-dnssec-mldsa}}, based on {{FIPS204}},
-and MTL-ML-DSA-44, algorithm 19 {{?I-D.kaizer-dnsop-ml-dsa-mtl-dnssec}}. Examples of
-traditional algorithms are ECDSA Curve P-256 with SHA-256
-{{?RFC6605}} and RSA/SHA-256 {{?RFC5702}}. A post-quantum or
-traditional signature is one made with an algorithm of that kind.
+and MTL-ML-DSA-44, algorithm 19
+{{?I-D.kaizer-dnsop-ml-dsa-mtl-dnssec}}. Examples of traditional
+algorithms are ECDSA Curve P-256 with SHA-256 {{?RFC6605}} and
+RSA/SHA-256 {{?RFC5702}}. A post-quantum or traditional signature is
+one made with an algorithm of that kind.
+
+Reference Algorithm Set:
+: For a zone with a DS RRset in its parent, the set of algorithms that
+  appear in that authenticated DS RRset. For a zone with no DS RRset,
+  such as the root zone, the set of algorithms of the trust anchors
+  that the validator has configured for that zone. The same term is
+  used in {{I-D.jabley-dnsop-selective-rrsig}}.
+
+Stream transport:
+: DNS over TCP {{?RFC7766}}, DNS over TLS {{?RFC7858}}, DNS over HTTPS
+  {{?RFC8484}}, DNS over QUIC {{?RFC9250}}, or any other transport for
+  DNS messages other than UDP.
 
 
 # A Local Policy for Post-Quantum Validation {#local_policy}
@@ -161,20 +174,21 @@ traditional signature is one made with an algorithm of that kind.
 A validator that supports one or more post-quantum algorithms might
 implement the following local policy.
 
-For a zone whose authenticated DS RRset, or whose configured trust
-anchor, includes a post-quantum algorithm that the validator supports, a signature made using a traditional algorithm
-is not considered sufficient to authenticate any RRset in that zone.
-Such an RRset is authenticated only by a valid signature made using a
-supported post-quantum algorithm that is present in the DS RRset; if
-no such signature validates, the RRset is treated as Bogus, regardless
-of the validity of any signature made using a traditional algorithm.
+For a zone whose Reference Algorithm Set includes a post-quantum
+algorithm that the validator supports, a signature made using a
+traditional algorithm is not considered sufficient to authenticate
+any RRset in that zone. Such an RRset is authenticated only by a
+valid signature made using a supported post-quantum algorithm in the
+Reference Algorithm Set; if no such signature validates, the RRset is
+treated as Bogus, regardless of the validity of any signature made
+using a traditional algorithm.
 
-For a zone whose authenticated DS RRset includes no supported
+For a zone whose Reference Algorithm Set includes no supported
 post-quantum algorithm, validation proceeds as specified in
 {{!RFC4035}} and {{!RFC6840}}.
 
-This policy departs from the guidance in {{Sections 5.4 and 5.11 of RFC6840}}
-quoted in {{intro}}.
+This policy departs from the guidance in {{Sections 5.4 and 5.11 of
+RFC6840}} quoted in {{intro}}.
 
 ## Why the Policy is Keyed on the DS RRset {#downgrade}
 
@@ -187,9 +201,10 @@ signatures from the response, leaving a forged traditional signature
 that the validator would accept. This downgrade attack is also
 described in {{Section 7.2 of ?I-D.westerbaan-dnssec-mldsa}}.
 
-Keying the policy on the algorithms signalled in the authenticated
-DS RRset means that the absence of a post-quantum signature is
-detected, rather than silently tolerated.
+Keying the policy on the Reference Algorithm Set, which for most
+zones is the set of algorithms in the authenticated DS RRset, means
+that the absence of a post-quantum signature is detected, rather
+than silently tolerated.
 
 ## Dependency on the Chain of Trust {#chain}
 
