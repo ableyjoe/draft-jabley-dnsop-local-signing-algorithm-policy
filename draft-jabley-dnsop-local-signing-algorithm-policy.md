@@ -230,8 +230,10 @@ authoritative server might omit some signatures from responses sent
 over UDP in order to limit response size, or a response might be
 truncated. A validator implementing the policy described in
 {{local_policy}} that receives a response over UDP that lacks an
-expected quantum-safe signature can retry the query over TCP before
-concluding that the RRset is Bogus.
+expected quantum-safe signature can retry the query over a stream
+transport, such as TCP {{?RFC7766}}, DNS over TLS (DoT) {{?RFC7858}},
+DNS over HTTPS (DoH) {{?RFC8484}} or DNS over QUIC (DoQ) {{?RFC9250}},
+before concluding that the RRset is Bogus.
 
 
 # Signals to Clients of Resolvers {#signal}
